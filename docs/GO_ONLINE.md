@@ -25,7 +25,7 @@ It only reads the data on this PC. It also makes `.env.render`, a private file y
 1. Create a free account at [GitHub](https://github.com/signup) if you don't have one.
 2. In GitHub Desktop, sign in, then choose **File**, **Add local repository**.
 3. Choose this folder: `C:\Users\DELL\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\26b1e1c4-d176-4b38-85b9-c781e8ad4ad3\c33d93f2-13ce-4f4e-93d9-d9fd9f36f11f\scratch-2026-12-25-0be26b\control`
-4. Click **create a repository**, keep the settings, and click **Create repository**.
+4. Click **Add repository**. The folder is already prepared.
 5. Click **Publish repository**. Keep **Keep this code private** ticked.
 
 Your passwords and keys stay on this PC. The project is set to leave those files out.
