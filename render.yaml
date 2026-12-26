@@ -1,0 +1,21 @@
+# Tells Render how to run Control. It holds no passwords or keys: Render asks for those.
+services:
+  - type: web
+    name: control
+    runtime: node
+    plan: free # change to 0.5c-512mb so it never sleeps
+    region: frankfurt # closest to the Supabase project in Ireland; cannot be changed later
+    rootDir: app
+    buildCommand: npm ci --include=dev --legacy-peer-deps && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
+    autoDeployTrigger: "off" # nothing goes live until you press Deploy
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.0
+      - key: DATABASE_URL_APP
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
