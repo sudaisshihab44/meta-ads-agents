@@ -1,0 +1,24 @@
+{
+  "name": "ad-desk-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "reset-password": "node --env-file-if-exists=.env src/reset-password.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./test/env.ts --test --test-timeout=60000 \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}
