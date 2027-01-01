@@ -14,6 +14,7 @@
     "link-agency": "tsx --env-file-if-exists=.env.local scripts/link-agency.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "d3-scale": "^4.0.3",

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 const GROUPS = [
-  { name: "Manage", items: [["/agency", "Overview"], ["/agency/clients", "Clients"], ["/agency/campaigns", "Campaigns"], ["/agency/connect", "Meta connection"]] },
+  { name: "Manage", items: [["/agency", "Overview"], ["/agency/ask", "Ask Claude"], ["/agency/clients", "Clients"], ["/agency/campaigns", "Campaigns"], ["/agency/connect", "Meta connection"]] },
   { name: "Grow", items: [["/agency/research", "Research"], ["/agency/agents", "Agents and skills"], ["/agency/runs", "Runs"]] },
 ] as const;
 

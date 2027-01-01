@@ -19,3 +19,6 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
         sync: false
+      # For the Ask Claude page. Or add OPENCODE_ZEN_API_KEY in Render instead.
+      - key: ANTHROPIC_API_KEY
+        sync: false

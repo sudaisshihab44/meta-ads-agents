@@ -20,13 +20,9 @@ powershell -ExecutionPolicy Bypass -File "C:\Users\DELL\AppData\Local\Claude-Dat
 It ends with "Done. Every table matches this PC." If it says "Stopped", read the reason, fix it and run it again.
 It only reads the data on this PC. It also makes `.env.render`, a private file you need in Part 3.
 
-## Part 2. Put the code in a private GitHub folder (10 minutes)
+## Part 2. Put the code on GitHub (done on 1 January 2027)
 
-1. Create a free account at [GitHub](https://github.com/signup) if you don't have one.
-2. In GitHub Desktop, sign in, then choose **File**, **Add local repository**.
-3. Choose this folder: `C:\Users\DELL\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\26b1e1c4-d176-4b38-85b9-c781e8ad4ad3\c33d93f2-13ce-4f4e-93d9-d9fd9f36f11f\scratch-2026-12-25-0be26b\control`
-4. Click **Add repository**. The folder is already prepared.
-5. Click **Publish repository**. Keep **Keep this code private** ticked.
+The code is at [meta-ads-agents](https://github.com/sudaisshihab44/meta-ads-agents). That folder is public, so anyone can read it. To hide it, open its **Settings** on GitHub, scroll to **Danger Zone** and choose **Change visibility**.
 
 Your passwords and keys stay on this PC. The project is set to leave those files out.
 
@@ -34,9 +30,9 @@ Your passwords and keys stay on this PC. The project is set to leave those files
 
 After this part, anyone with the address can open the sign-in page. Only people with an account can go further.
 
-1. Create a free account at [Render](https://dashboard.render.com/register) and connect it to GitHub. Allow only the Control folder.
-2. Click **New**, then **Blueprint**, and choose the Control folder.
-3. Render asks for three values. Open `.env.render` in Notepad and copy the part after each `=`:
+1. Create a free account at [Render](https://dashboard.render.com/register) and connect it to GitHub. Allow only **meta-ads-agents**.
+2. Click **New**, then **Blueprint**, and choose **meta-ads-agents**.
+3. Render asks for four values. `ANTHROPIC_API_KEY` is your pay-per-use Claude key, and you can leave it empty for now. For the other three, open `.env.render` in Notepad and copy the part after each `=`:
 
 ```powershell
 notepad "C:\Users\DELL\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\26b1e1c4-d176-4b38-85b9-c781e8ad4ad3\c33d93f2-13ce-4f4e-93d9-d9fd9f36f11f\scratch-2026-12-25-0be26b\control\app\.env.render"
