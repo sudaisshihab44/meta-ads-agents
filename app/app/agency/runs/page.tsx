@@ -17,7 +17,7 @@ async function RunsContent() {
   const runs = await listRuns(userId);
   return (
     <>
-      <PageHead title="Runs">Your last 50 answers from the agents. What they cost is shown in your Claude account.</PageHead>
+      <PageHead title="Runs" tone="blue" art="runs">Your last 50 answers from the agents. What they cost is shown in your Claude account.</PageHead>
       <div className="panel overflow-x-auto">
         <table className="rows">
           <thead><tr>{["Agent", "Asked", "Client", "Status", "Took", "When"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>

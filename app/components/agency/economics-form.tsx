@@ -27,23 +27,23 @@ export function EconomicsForm({ clientId, initial, canEdit }: { clientId: string
 
   return (
     <div>
-      <section aria-live="polite" className="on-night rounded-xl bg-[var(--night)] p-6 text-white sm:p-8">
+      <section aria-live="polite" className="on-night night-card">
         {!parsed.ok || !profit ? (
           <>
-            <h2 className="text-2xl font-bold sm:text-[32px] sm:leading-tight">What can one order pay for ads?</h2>
+            <h2 className="headline">What can one order pay for ads?</h2>
             <p className="mt-2 max-w-prose text-[#d9d0ea]">Fill in the seven numbers below. The answer appears here as you type.</p>
             <div aria-hidden className="mt-6 h-20 rounded-lg border-2 border-dashed border-[#6d58a3] md:h-24" />
           </>
         ) : profit.breakEvenCpaMinor === null ? (
           <>
-            <h2 className="text-2xl font-bold sm:text-[32px] sm:leading-tight">Ads cannot be profitable at this price</h2>
+            <h2 className="headline">Ads cannot be profitable at this price</h2>
             <p className="mt-2 max-w-prose text-[#d9d0ea]">
               {profit.contributionMinor < 0 ? `Each order loses ${rupees(-profit.contributionMinor)} before any ad spend.` : "Each order leaves nothing to pay for ads."} Raise the price or cut a cost first.
             </p>
           </>
         ) : (
           <>
-            <h2 className="text-2xl font-bold sm:text-[32px] sm:leading-tight">Spend up to {wholeRupees(profit.breakEvenCpaMinor)} on ads to win one order</h2>
+            <h2 className="headline">Spend up to {wholeRupees(profit.breakEvenCpaMinor)} on ads to win one order</h2>
             <p className="mt-2 max-w-prose text-[#d9d0ea]">
               That is the break-even point. Above it, each order loses money. In Ads Manager, look for a return (ROAS) above {(Math.ceil(profit.breakEvenRoas! * 100) / 100).toFixed(2)}.
               {profit.ordersToCoverFee ? ` The agency fee needs about ${profit.ordersToCoverFee.toLocaleString("en-IN")} orders a month on top, before ad costs.` : ""}

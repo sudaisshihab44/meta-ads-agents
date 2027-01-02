@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Loading, PageHead } from "@/components/agency/bits";
 import { DeleteCompetitorForm, EditCompetitorForm, PasteAdsForm, RemoveAdForm } from "@/components/agency/forms";
+import { Board } from "@/components/board/board";
+import { Pin } from "@/components/board/pin";
 import { currentUserId } from "@/lib/auth/session";
 import { COUNTRIES, countryName } from "@/lib/research/countries";
 import { getCompetitor, listAds } from "@/lib/research/manage";
@@ -21,8 +22,7 @@ async function CompetitorContent({ params }: { params: Promise<{ id: string }> }
   const now = new Date().getTime();
   return (
     <>
-      <Link href="/agency/research" className="link text-sm">All competitors</Link>
-      <div className="mt-3"><PageHead title={competitor.name}>For {competitor.clientName}. Ads in {countryName(competitor.country)}. Page ID {competitor.pageId}.</PageHead></div>
+      <PageHead title={competitor.name} tone="pink" back={{ href: "/agency/research", label: "All competitors" }}>For {competitor.clientName}. Ads in {countryName(competitor.country)}. Page ID {competitor.pageId}.</PageHead>
       <section className="panel p-6"><PasteAdsForm competitorId={competitor.id} /></section>
       <h2 className="subtitle mt-10">Saved ads ({ads.length})</h2>
       {ads.length === 0 ? (
@@ -30,20 +30,23 @@ async function CompetitorContent({ params }: { params: Promise<{ id: string }> }
       ) : (
         <>
           <p className="quiet mb-4 mt-1">Oldest first. Days are counted from the start date. The app cannot tell whether an ad has since stopped.</p>
-          <ol className="panel divide-y divide-[var(--line)]">
-            {ads.map((ad, i) => (
-              <li key={ad.id} className="p-5 sm:flex sm:gap-6">
-                <p className="mb-2 flex shrink-0 items-baseline gap-1.5 sm:block sm:w-28"><strong className="text-2xl tabular-nums sm:block">{daysRunning(ad.startMs, now)}</strong><span className="quiet">days since {day.format(ad.startMs)}</span></p>
-                <div className="min-w-0 flex-1">
-                  <p className="mb-3 max-w-prose whitespace-pre-wrap break-words">{ad.bodyText || ad.linkTitle || "No text saved."}</p>
-                  <div className="flex flex-wrap items-start gap-5">
+          <Board id={competitor.id} className="bleed board-ads">
+            {ads.map((ad, i) => {
+              const text = ad.bodyText || ad.linkTitle || "No text saved.", long = text.length > 260;
+              const days = daysRunning(ad.startMs, now);
+              return (
+                <Pin key={ad.id} id={ad.id} at={i} note={`${days} ${days === 1 ? "day" : "days"}`} tone={days >= 30 ? "yellow" : "blue"}>
+                  <p className="quiet mb-2">Started {day.format(ad.startMs)}</p>
+                  {long ? <details className="more"><summary><span className="line-clamp-6 whitespace-pre-wrap break-words">{text}</span><span className="link text-sm">Read all of it</span></summary><p className="whitespace-pre-wrap break-words">{text}</p></details>
+                    : <p className="whitespace-pre-wrap break-words">{text}</p>}
+                  <div className="mt-4 flex flex-wrap items-start gap-5">
                     <a href={ad.snapshotUrl} target="_blank" rel="noreferrer" className="link text-sm">Open in Ad Library</a>
                     <RemoveAdForm adId={ad.id} number={i + 1} />
                   </div>
-                </div>
-              </li>
-            ))}
-          </ol>
+                </Pin>
+              );
+            })}
+          </Board>
         </>
       )}
       <EditCompetitorForm key={`edit-${competitor.id}`} competitor={{ id: competitor.id, name: competitor.name, pageId: competitor.pageId, country: competitor.country }} countries={COUNTRIES} />

@@ -24,11 +24,12 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
   const accounts = await listLinkedAccounts(userId);
   if (accounts.length === 0) {
     return (
-      <section className="on-night rounded-xl bg-[var(--night)] p-6 text-white sm:p-8">
-        <h1 className="text-2xl font-bold sm:text-[32px] sm:leading-tight">See every campaign next to its profit limit</h1>
+      <><PageHead title="Campaigns" tone="blue" art="campaigns">Spend, purchases and cost per purchase, next to each client&apos;s limit.</PageHead>
+      <section className="on-night night-card">
+        <h2 className="headline">See every campaign next to its profit limit</h2>
         <p className="mb-5 mt-2 max-w-prose text-[#d9d0ea]">Connect Meta and choose a client&apos;s ad account. Control then shows spend, purchases and cost per purchase. It can only read, never change your ads.</p>
         <Link href="/agency/connect" className="btn btn-sun">Set up the connection</Link>
-      </section>
+      </section></>
     );
   }
   const query = await searchParams;
@@ -37,7 +38,7 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
   const [{ campaigns, days }, client] = await Promise.all([readSaved(userId, account.clientId), getClientOverview(userId, account.clientId)]);
   const m = (n: number) => money(n, account.currency);
   const href = (clientId: string, d: number) => `/agency/campaigns?client=${clientId}&days=${d}`;
-  const chip = (on: boolean) => `panel flex min-h-11 items-center px-4 text-[15px] ${on ? "border-[var(--accent)] font-semibold text-[#6527d3]" : ""}`;
+  const chip = (on: boolean) => `chip ${on ? "chip-on" : ""}`;
 
   const summary = account.to ? summarise(campaigns, days, account.to, account.currency, client?.economics ?? null) : null;
   // 7 full days, or the whole loaded period including today so far.
@@ -47,7 +48,7 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
   const series = from ? Array.from({ length: 30 }, (_, i) => addDays(account.from!, i)).map((day) => { const t = totals(days, day, day); return { day, spend: t.spend, purchases: t.purchases }; }) : [];
   return (
     <>
-      <PageHead title="Campaigns" />
+      <PageHead title="Campaigns" tone="blue" art="campaigns">Spend, purchases and cost per purchase, next to each client&apos;s limit.</PageHead>
       {accounts.length > 1 && <nav aria-label="Client" className="mb-5 flex flex-wrap gap-2">{accounts.map((a) => <Link key={a.clientId} href={href(a.clientId, span)} aria-current={a === account ? "page" : undefined} className={chip(a === account)}>{a.clientName}</Link>)}</nav>}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0"><p className="break-words font-semibold">{account.clientName}: {account.name}</p><SyncLine account={account} /></div>

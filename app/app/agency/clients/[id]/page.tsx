@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Loading, PageHead } from "@/components/agency/bits";
@@ -16,8 +15,7 @@ async function ClientContent({ params }: { params: Promise<{ id: string }> }) {
   if (!context || !client) notFound();
   return (
     <>
-      <Link href="/agency/clients" className="link text-sm">All clients</Link>
-      <div className="mt-3"><PageHead title={client.name} /></div>
+      <PageHead title={client.name} tone="yellow" back={{ href: "/agency/clients", label: "All clients" }} />
       <EconomicsForm key={client.id} clientId={client.id} initial={economicsToText(client.economics)} canEdit={context.role !== "analyst"} />
       {context.role !== "analyst" && <RenameClientForm key={`rename-${client.id}`} client={{ id: client.id, name: client.name }} />}
       {context.role !== "analyst" && <DeleteClientForm key={`delete-${client.id}`} client={{ id: client.id, name: client.name }} />}

@@ -29,27 +29,25 @@ async function ResearchContent({ sort, deleted }: { sort: SortKey; deleted: bool
   const now = new Date().getTime();
   return (
     <>
-      <PageHead title="Competitor research">Save competitors&apos; ads and see which have been running longest. A long run is a hint that an ad works, not proof.</PageHead>
+      <PageHead title="Competitor research" tone="pink" art="research">Save competitors&apos; ads and see which have been running longest. A long run is a hint that an ad works, not proof.</PageHead>
       {deleted && <p role="status" className="panel mb-6 p-4 text-sm text-[var(--good)]">Competitor deleted.</p>}
       {competitors.length > 0 && (
-        <div className="panel overflow-x-auto">
-          <table className="rows">
-            <thead><tr>{["Competitor", "For client", "Country", "Saved ads", "Oldest ad started"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>
-              {competitors.map((c) => (
-                <tr key={c.id}>
-                  <td className="break-words"><Link href={`/agency/research/${c.id}`} className="link">{c.name}</Link></td>
-                  <td className="break-words">{c.clientName}</td>
-                  <td>{countryName(c.country)}</td>
-                  <td>{c.ads}</td>
-                  <td>{c.oldestMs === null ? <span className="text-[var(--muted)]">No ads yet</span> : `${daysRunning(c.oldestMs, now)} days ago`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {competitors.map((c) => (
+            <li key={c.id}>
+              <Link href={`/agency/research/${c.id}`} className="card flex h-full items-start gap-4 p-5">
+                <span className="note-flat" data-tone={c.oldestMs === null ? "blue" : "yellow"}>{c.oldestMs === null ? "no ads yet" : <><b className="tabular-nums">{daysRunning(c.oldestMs, now)}</b> days</>}</span>
+                <span className="min-w-0">
+                  <strong className="subtitle block break-words">{c.name}</strong>
+                  <span className="quiet block break-words">For {c.clientName}, {countryName(c.country)}</span>
+                  <span className="mt-2 block">{c.ads === 1 ? "1 saved ad" : `${c.ads} saved ads`}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-      <section className="panel mt-6 p-6">
+      <section className="panel mt-8 p-6">
         <h2 className="subtitle mb-4">{competitors.length ? "Add another competitor" : "Add your first competitor"}</h2>
         {clients.length === 0 ? (
           <p className="quiet">Competitors belong to a client. <Link href="/agency/clients" className="link">Add your first client</Link>, then come back here.</p>

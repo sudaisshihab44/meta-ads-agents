@@ -51,3 +51,12 @@ export function splitAnswer(from: string, answer: string): { text: string; hando
   }
   return { text: text.join("\n").trim(), handoffs };
 }
+
+// Jobs an agent suggested for a teammate, from each agent's newest answer, still waiting for a yes.
+export interface OpenJob extends Handoff { from: Member; exchange: string }
+export function openJobs(list: { id: string; agent: string; answer: string; ending: string; settled: number[] }[], isOn: (id: string) => boolean): OpenJob[] {
+  return TEAM.flatMap((from) => {
+    const newest = list.findLast((e) => e.agent === from.id);
+    return newest?.id && newest.ending !== "stopped" ? splitAnswer(from.id, newest.answer).handoffs.filter((h) => !newest.settled.includes(h.index) && isOn(h.to)).map((h) => ({ ...h, from, exchange: newest.id })) : [];
+  });
+}

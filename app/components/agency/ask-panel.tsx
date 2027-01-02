@@ -17,7 +17,7 @@ export function AskPanel({ clients, left: startLeft }: { clients: { id: string; 
   const stop = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => () => stop.current?.abort(), []);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [turns, live, note]);
+  useEffect(() => { if (turns.length) log.current?.scrollTo({ top: log.current.scrollHeight }); }, [turns, live, note]);
 
   async function ask(text: string) {
     const question = text.trim();
@@ -37,7 +37,7 @@ export function AskPanel({ clients, left: startLeft }: { clients: { id: string; 
 
   const busy = live !== null;
   return (
-    <section className="panel flex h-[calc(100dvh-190px)] min-h-[500px] flex-col">
+    <section className="panel flex h-[calc(100dvh-260px)] min-h-[460px] flex-col">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] p-4">
         <div className="min-w-0 max-w-full">
           <label htmlFor="ask-client" className="label">About</label>

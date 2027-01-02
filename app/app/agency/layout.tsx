@@ -12,7 +12,7 @@ export default function AgencyLayout({ children }: { children: React.ReactNode }
   return (
     <div className="lg:flex">
       <Sidebar agency={<Suspense fallback={null}><AgencyName /></Suspense>} />
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8"><div className="mx-auto max-w-[1180px]">{children}</div></main>
+      <main className="page min-w-0 flex-1"><div>{children}</div></main>
     </div>
   );
 }

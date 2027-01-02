@@ -8,23 +8,18 @@ import { Answer } from "@/components/agency/answer";
 import { CapabilitySwitch } from "@/components/agency/capability-switch";
 import { findCapability } from "@/lib/agents/catalog";
 import type { Exchange } from "@/lib/agents/chats";
-import { findMember, LEAD, ROOMS, splitAnswer, TEAM, type Handoff, type Member } from "@/lib/agents/team";
+import { findMember, LEAD, openJobs, ROOMS, splitAnswer, TEAM, type Member, type OpenJob } from "@/lib/agents/team";
 import { MAX_QUESTION } from "@/lib/ask/question";
 import { readAnswer } from "@/lib/ask/read-stream";
-import { LOOKS, ROOM_LOOKS } from "./looks";
+import { Face } from "./face";
+import { ROOM_LOOKS } from "./looks";
 import { Stage } from "./stage";
 
 interface Job { question: string; text: string; step: "sending" | "thinking" | "writing" }
 type Tab = "chat" | "results" | "skills";
-type Waiting = Handoff & { from: Member; exchange: string };
 interface Props { clients: { id: string; name: string }[]; clientId: string; chats: Exchange[]; enabled: string[]; canEdit: boolean; ready: boolean; left: number }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-function Face({ member, size = 36 }: { member: Member; size?: number }) {
-  const look = LOOKS[member.id];
-  return <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42, background: look.top, color: look.top === "#ffb224" ? "#1d1230" : "#fff" }}>{member.name[0]}</span>;
-}
 
 export function Office({ clients, clientId, chats, enabled, canEdit, ready, left: startLeft }: Props) {
   const router = useRouter();
@@ -60,12 +55,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
   useEffect(() => { const all = running.current; return () => { for (const c of all.values()) c.abort(); }; }, []);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [who, tab, thread.length, job?.text, job?.step]);
 
-  // Jobs an agent suggested for a teammate, from each agent's newest answer, still waiting for a yes.
-  const waiting = useMemo(() => TEAM.flatMap((from): Waiting[] => {
-    const newest = list.findLast((e) => e.agent === from.id);
-    if (!newest?.id || newest.ending === "stopped") return [];
-    return splitAnswer(from.id, newest.answer).handoffs.filter((h) => !newest.settled.includes(h.index) && on.has(h.to)).map((h) => ({ ...h, from, exchange: newest.id }));
-  }), [list, on]);
+  const waiting = useMemo(() => openJobs(list, (id) => on.has(id)), [list, on]);
   const next = waiting.find((w) => w.from.id === who) ?? waiting[0];
   const states = useMemo(() => Object.fromEntries(TEAM.map((m) => [m.id, { working: Boolean(jobs[m.id]), off: !on.has(m.id), selected: m.id === who }])), [jobs, on, who]);
 
@@ -117,12 +107,12 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
     void send(to, other ? named![2] : draft);
   }
 
-  function settle(w: Waiting) {
+  function settle(w: OpenJob) {
     setList((l) => l.map((e) => (e.id === w.exchange ? { ...e, settled: [...e.settled, w.index] } : e)));
     void settleHandoffAction(w.exchange, w.index);
   }
-  function approve(w: Waiting) { settle(w); void send(w.to, w.task); }
-  function edit(w: Waiting) { settle(w); setDrafts((d) => ({ ...d, [w.to]: w.task })); choose(w.to); setTab("chat"); requestAnimationFrame(() => input.current?.focus()); }
+  function approve(w: OpenJob) { settle(w); void send(w.to, w.task); }
+  function edit(w: OpenJob) { settle(w); setDrafts((d) => ({ ...d, [w.to]: w.task })); choose(w.to); setTab("chat"); requestAnimationFrame(() => input.current?.focus()); }
 
   async function keep(e: Exchange) {
     const change = (kept: boolean) => setList((l) => l.map((x) => (x.id === e.id ? { ...x, kept } : x)));
@@ -135,7 +125,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
     else setNotes((n) => ({ ...n, [who]: "The chat could not be cleared. Try again." }));
   }
 
-  const askFirst = (w: Waiting, small: boolean) => (
+  const askFirst = (w: OpenJob, small: boolean) => (
     <>
       <p className="flex items-center gap-2 text-[13px]"><strong className="rounded bg-[var(--night)] px-1.5 py-0.5 text-white">Needs you</strong><span>{w.from.name} to {findMember(w.to)!.name}</span></p>
       <p className={`mt-2 break-words text-left ${small ? "line-clamp-3 text-sm" : ""}`}>{w.task}</p>
@@ -175,7 +165,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
             <span className="office-room-sub quiet block">{at ? `${at} working` : plural(members.length, "agent")}</span></span>
         </button>
         {active && id && (
-          <ul className="office-members">{members.map((m) => <li key={m.id}><button type="button" onClick={() => choose(m.id)} aria-pressed={m.id === who} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-[#f3eefc] aria-pressed:font-semibold"><Face member={m} size={24} />{m.name}</button></li>)}</ul>
+          <ul className="office-members">{members.map((m) => <li key={m.id}><button type="button" onClick={() => choose(m.id)} aria-pressed={m.id === who} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-[#f3eefc] aria-pressed:font-semibold"><Face id={m.id} size={28} />{m.name}</button></li>)}</ul>
         )}
       </li>
     );
@@ -243,7 +233,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
 
       <section aria-label={`${member.name}, ${member.role}`} className="office-side">
         <div className="flex items-center gap-3 border-b border-[var(--line)] p-4">
-          <Face member={member} size={44} />
+          <Face id={member.id} size={48} />
           <div className="min-w-0 flex-1"><h2 className="subtitle">{member.name}</h2><p className="quiet">{member.role}</p></div>
           <span className="text-sm font-semibold" style={{ color: !on.has(who) ? "var(--muted)" : job ? "#6527d3" : "var(--good)" }}>{!on.has(who) ? "Off" : job ? "Working" : ready ? "Ready" : "Waiting for key"}</span>
         </div>
@@ -279,7 +269,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
             ? <p className="quiet">Nothing saved yet. Press Save under an answer to keep it here.</p>
             : <ol className="grid gap-4">{results.toReversed().map((e) => (
               <li key={e.id} className="rounded-xl border border-[var(--line)] bg-white p-4">
-                <p className="flex items-center gap-2 font-semibold"><Face member={findMember(e.agent)!} size={24} />{findMember(e.agent)!.name}</p>
+                <p className="flex items-center gap-2 font-semibold"><Face id={e.agent} size={28} />{findMember(e.agent)!.name}</p>
                 <p className="quiet mb-3 mt-1 break-words">{e.question}</p>
                 <Answer text={splitAnswer(e.agent, e.answer).text} />
                 <Tools e={e} onKeep={keep} />

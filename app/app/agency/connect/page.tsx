@@ -39,12 +39,12 @@ async function ConnectContent({ searchParams }: { searchParams: Promise<{ result
   const [clients, linked, available] = live ? await Promise.all([listClients(userId), listLinkedAccounts(userId), availableAccounts(userId)]) : [[], [], null];
   return (
     <>
-      <PageHead title="Meta connection" />
+      <PageHead title="Meta connection" tone="mint" art="connect">This lets Control read your clients&apos; ad results.</PageHead>
       {note && (note[0] ? live : true) && (
         <p role="status" className={`panel mb-6 p-4 font-medium ${note[0] ? "text-[var(--good)]" : "text-[var(--bad)]"}`}>{note[1]}{names.length > 0 && ` Extra rights: ${names.join(", ")}.`}</p>
       )}
-      <section className="on-night rounded-xl bg-[var(--night)] p-6 text-white sm:p-8">
-        <h2 className="text-2xl font-bold">{live ? `Connected as ${link.name}` : link ? "The Meta login has ended" : "Control can look, not touch"}</h2>
+      <section className="on-night night-card">
+        <h2 className="headline">{live ? `Connected as ${link.name}` : link ? "The Meta login has ended" : "Control can look, not touch"}</h2>
         <p className="mb-5 mt-2 max-w-prose text-[#d9d0ea]">
           {live ? `Reading only. Control cannot create, change or pause ads.${link.expiresMs ? ` Log in again before ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(link.expiresMs)}.` : ""}`
             : "Control asks Facebook for one right: reading ads. It cannot create, change or pause them, and it refuses a login that allows more."}
