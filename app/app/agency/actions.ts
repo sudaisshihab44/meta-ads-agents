@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentUserId } from "@/lib/auth/session";
+import { clearChat, keepExchange, settleHandoff } from "@/lib/agents/chats";
 import { setCapability } from "@/lib/agents/store";
 import { disconnect, linkAccount, syncClient } from "@/lib/meta/store";
 import { ECONOMICS_FIELDS, parseEconomics, type EconomicsText } from "@/lib/profit/parse";
@@ -134,4 +135,25 @@ export async function disconnectAction(_: FormState, form: FormData): Promise<Fo
     if (!r.ok) return r;
     return { ok: true, message: r.revoked ? "Disconnected. The key and loaded results are deleted." : "The key and loaded results are deleted here. Meta did not confirm, so also remove the app in Facebook under Settings, Business integrations." };
   });
+}
+
+// The office page keeps its own copy of the chats, so these only say whether the change was saved.
+async function saved(work: (userId: string) => Promise<unknown>): Promise<boolean> {
+  try {
+    const userId = await currentUserId();
+    return userId ? (await work(userId)) !== false : false;
+  } catch (error) {
+    console.error("agent chat change failed:", error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
+export async function keepAnswerAction(id: string, kept: boolean): Promise<boolean> {
+  return saved((userId) => keepExchange(userId, String(id), kept === true));
+}
+export async function settleHandoffAction(id: string, index: number): Promise<boolean> {
+  return saved((userId) => settleHandoff(userId, String(id), Number(index)));
+}
+export async function clearChatAction(agent: string, clientId: string | null): Promise<boolean> {
+  return saved((userId) => clearChat(userId, String(agent), clientId === null ? null : String(clientId)));
 }

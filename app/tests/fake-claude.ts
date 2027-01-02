@@ -18,7 +18,7 @@ export async function startFakeClaude(port = 0) {
       const send = (type: string, data: object) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
       send("message_start", { message: { id: "msg_1", type: "message", role: "assistant", model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } });
       send("content_block_start", { index: 0, content_block: { type: "text", text: "" } });
-      const text = "Start with **your costs**. <b>Plain text</b>\n\n- Enter the order value\n- Check the margin";
+      const text = question.startsWith("Plan this week") ? "Here is the order I suggest.\n\n- **Limit first:** know what one order can cost\n- **Then the ads:** three different openings\n\n@Meera: Write 3 ads for Test Skincare, each with a different opening. Keep the main point in the first 125 characters.\n@Rohan: Suggest a safe daily test budget for Test Skincare and show the sum." : "Start with **your costs**. <b>Plain text</b>\n\n- Enter the order value\n- Check the margin";
       for (const piece of text.match(/[\s\S]{1,12}/g)!) {
         send("content_block_delta", { index: 0, delta: { type: "text_delta", text: piece } });
         await new Promise((r) => setTimeout(r, question.startsWith("slow") ? 400 : 5));

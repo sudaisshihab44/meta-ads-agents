@@ -1,24 +1,11 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Answer } from "@/components/agency/answer";
 import { MAX_QUESTION, recentTurns, type Turn } from "@/lib/ask/question";
+import { readAnswer } from "@/lib/ask/read-stream";
 
 const IDEAS = ["What should I do next?", "Write 3 ad ideas", "What can I learn from competitors?", "Explain my ad results"];
-
-const bold = (text: string) => text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : <Fragment key={i}>{part}</Fragment>));
-
-// Claude's answer is always shown as text, never as HTML.
-function Answer({ text }: { text: string }) {
-  const blocks: { list: boolean; lines: string[] }[] = [];
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    const item = /^[-*•]\s+(.*)/.exec(line);
-    if (!line) continue;
-    if (item && blocks.at(-1)?.list) blocks.at(-1)!.lines.push(item[1]);
-    else blocks.push({ list: !!item, lines: [item ? item[1] : line.replace(/^#+\s*/, "")] });
-  }
-  return <div className="grid gap-2.5 break-words">{blocks.map((b, i) => (b.list ? <ul key={i} className="list-disc pl-5">{b.lines.map((l, j) => <li key={j}>{bold(l)}</li>)}</ul> : <p key={i}>{bold(b.lines[0])}</p>))}</div>;
-}
 
 export function AskPanel({ clients, left: startLeft }: { clients: { id: string; name: string }[]; left: number }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -39,33 +26,10 @@ export function AskPanel({ clients, left: startLeft }: { clients: { id: string; 
     const control = new AbortController();
     stop.current = control;
     setTurns(asked); setDraft(""); setNote(""); setLive("");
-    let answer = "", problem = "", end = "";
-    try {
-      const reply = await fetch("/agency/ask/answer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: clientId || null, turns: recentTurns(asked) }), signal: control.signal });
-      if (!reply.headers.get("content-type")?.includes("ndjson") || !reply.body) {
-        problem = (await reply.json().catch(() => null))?.message ?? "You may be signed out. Reload the page, then try again.";
-      } else {
-        const reader = reply.body.pipeThrough(new TextDecoderStream()).getReader();
-        for (let rest = ""; ;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const lines = (rest + value).split("\n");
-          rest = lines.pop()!;
-          for (const l of lines) {
-            const e = JSON.parse(l) as { text?: string; left?: number; problem?: string; end?: string };
-            if (e.text) { answer += e.text; setLive(answer); }
-            if (e.left !== undefined) setLeft(e.left);
-            if (e.problem) problem = e.problem;
-            if (e.end) end = e.end;
-          }
-        }
-        if (end === "declined") { answer = ""; problem = "Claude could not answer that. Try different words."; }
-        else if (end === "cut") problem = "The answer was cut short. Ask for a smaller part.";
-        else if (!problem && (!end || !answer)) problem = "The answer stopped early. Try again.";
-      }
-    } catch {
-      problem = control.signal.aborted ? "Stopped." : "Control could not be reached. Check your connection, then try again.";
-    }
+    const { answer, problem } = await readAnswer("/agency/ask/answer", { clientId: clientId || null, turns: recentTurns(asked) }, control.signal, (line, soFar) => {
+      if (line.text) setLive(soFar);
+      if (line.left !== undefined) setLeft(line.left);
+    });
     if (answer) setTurns([...asked, { role: "assistant", content: answer }]);
     else { setTurns(turns); setDraft((now) => now || question); } // nothing came back, so the question can be sent again
     setNote(problem); setLive(null);

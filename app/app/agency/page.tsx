@@ -20,7 +20,7 @@ const QUESTIONS = [
   ["Did the ads make or lose money?", "Needs ad spend and orders from Meta."],
   ["How much is at risk today?", "Needs today's budgets from Meta."],
   ["What changed?", "Needs campaign history from Meta."],
-  ["What needs my approval?", "Proposals appear here once agents can run."],
+  ["What needs my approval?", "Agents ask you in Agents and skills before a job starts."],
 ];
 
 function Hero({ clients }: { clients: ClientOverview[] }) {

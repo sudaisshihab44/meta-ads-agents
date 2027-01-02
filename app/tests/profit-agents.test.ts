@@ -46,7 +46,7 @@ describe("profit numbers", () => {
 
 describe("agent settings", () => {
   it("turning one off affects only that agency", async () => {
-    expect((await enabledCapabilities(ids.ownerA)).size).toBe(22); // 25 minus 3 that need the image tool
+    expect((await enabledCapabilities(ids.ownerA)).size).toBe(23); // 25 minus 2 that need the image tool
     expect(await setCapability(ids.ownerA, "meta-plan", false)).toEqual({ ok: true });
     expect((await enabledCapabilities(ids.analystA)).has("meta-plan")).toBe(false);
     expect((await enabledCapabilities(ids.ownerB)).has("meta-plan")).toBe(true);

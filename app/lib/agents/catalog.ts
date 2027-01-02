@@ -29,7 +29,7 @@ export const WORKFLOWS: Workflow[] = [
   ] },
   { id: "create", name: "Create", result: "Ad concepts, copy, images and a spec check", items: [
     { id: "meta-copy-writer", type: "agent", model: "Sonnet", does: "Writes ad text, headlines and buttons within Meta's limits" },
-    { id: "meta-visual-designer", type: "agent", model: "Sonnet", does: "Makes ad images from a brief", blocked: IMAGE_TOOL },
+    { id: "meta-visual-designer", type: "agent", model: "Sonnet", does: "Writes image and video briefs. Cannot make the images yet" },
     { id: "meta-format-adapter", type: "agent", model: "Haiku", does: "Checks image sizes and safe zones" },
     { id: "meta-create", type: "skill", does: "Writes the campaign brief" },
     { id: "meta-generate", type: "skill", does: "Makes images in every ad size", blocked: IMAGE_TOOL },
