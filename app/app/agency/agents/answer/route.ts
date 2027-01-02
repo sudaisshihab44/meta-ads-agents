@@ -9,9 +9,10 @@ import { MAX_QUESTION } from "@/lib/ask/question";
 import { isJson, refuse, streamLines } from "@/lib/ask/respond";
 import { askData, takeQuestion } from "@/lib/ask/store";
 import { currentUserId } from "@/lib/auth/session";
+import { getBusiness } from "@/lib/profit/store";
 import { agencyContextFor } from "@/lib/research/load";
 
-const Body = z.object({ agent: z.string().max(60), clientId: z.guid().nullable(), question: z.string().trim().min(1).max(MAX_QUESTION) });
+const Body = z.object({ agent: z.string().max(60), question: z.string().trim().min(1).max(MAX_QUESTION) });
 
 // One message to one agent. What they remember comes from the database, not from the browser.
 export async function POST(request: Request) {
@@ -23,13 +24,15 @@ export async function POST(request: Request) {
   if (!config) return refuse(503, "No Claude key is set up yet.");
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return refuse(400, "That message is too long or empty. Shorten it and try again.");
-  const { clientId, question } = parsed.data;
+  const { question } = parsed.data;
   const member = findMember(parsed.data.agent);
   if (!member) return refuse(404, "That agent was not found.");
   const enabled = await enabledCapabilities(userId);
   if (member.id !== LEAD && !enabled.has(member.id)) return refuse(409, `${member.name} is switched off. Switch ${member.name} on first.`);
-  const [data, before] = await Promise.all([askData(userId, clientId), memory(userId, member.id, clientId)]);
-  if (!data) return refuse(404, "That client was not found. Choose another.");
+  const business = await getBusiness(userId);
+  const clientId = business?.id ?? null;
+  const [data, before] = await Promise.all([askData(userId, business), memory(userId, member.id, clientId)]);
+  if (!data) return refuse(404, "Your business was not found. Reload the page.");
   const turn = await takeQuestion(userId, context.orgId, config.dailyLimit);
   if (!turn.ok) return refuse(429, `You have used all ${config.dailyLimit} questions for now. More become available as the last 24 hours pass.`);
 

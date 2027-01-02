@@ -11,36 +11,35 @@ import { addDays, count, money, totals } from "@/lib/meta/numbers";
 import { listLinkedAccounts, readSaved } from "@/lib/meta/store";
 import { campaignStatus, summarise } from "@/lib/meta/summary";
 import { wholeRupees } from "@/lib/profit/money";
-import { getClientOverview } from "@/lib/profit/store";
+import { getBusiness } from "@/lib/profit/store";
 import { agencyContextFor } from "@/lib/research/load";
 
-type Search = { client?: string; days?: string };
+type Search = { days?: string };
 
 async function CampaignsContent({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const userId = await currentUserId();
   const context = userId ? await agencyContextFor(userId) : null;
-  if (!userId || !context) return <NotConnected title="Campaigns">Your account is not linked to an agency yet.</NotConnected>;
-  const accounts = await listLinkedAccounts(userId);
-  if (accounts.length === 0) {
+  if (!userId || !context) return <NotConnected title="Campaigns" />;
+  const [business, accounts] = await Promise.all([getBusiness(userId), listLinkedAccounts(userId)]);
+  const account = accounts.find((a) => a.clientId === business?.id);
+  if (!business || !account) {
     return (
-      <><PageHead title="Campaigns" tone="blue" art="campaigns">Spend, purchases and cost per purchase, next to each client&apos;s limit.</PageHead>
+      <><PageHead title="Campaigns" tone="blue" art="campaigns">Spend, purchases and cost per purchase, next to your limit.</PageHead>
       <section className="on-night night-card">
         <h2 className="headline">See every campaign next to its profit limit</h2>
-        <p className="mb-5 mt-2 max-w-prose text-[#d9d0ea]">Connect Meta and choose a client&apos;s ad account. Control then shows spend, purchases and cost per purchase. It can only read, never change your ads.</p>
-        <Link href="/agency/connect" className="btn btn-sun">Set up the connection</Link>
+        <p className="mb-5 mt-2 max-w-prose text-[#d9d0ea]">Connect Meta and choose your ad account. Control then shows spend, purchases and cost per purchase. It can only read, never change your ads.</p>
+        {context.role === "analyst" ? <p className="font-semibold text-[var(--sun)]">Ask an owner or manager to connect it.</p> : <Link href="/agency/connect" className="btn btn-sun">Set up the connection</Link>}
       </section></>
     );
   }
   const query = await searchParams;
-  const account = accounts.find((a) => a.clientId === query.client) ?? accounts[0];
   const span = query.days === "30" ? 30 : 7;
-  const [{ campaigns, days }, client] = await Promise.all([readSaved(userId, account.clientId), getClientOverview(userId, account.clientId)]);
+  const { campaigns, days } = await readSaved(userId, business.id);
   const m = (n: number) => money(n, account.currency);
-  const href = (clientId: string, d: number) => `/agency/campaigns?client=${clientId}&days=${d}`;
   const chip = (on: boolean) => `chip ${on ? "chip-on" : ""}`;
 
-  const summary = account.to ? summarise(campaigns, days, account.to, account.currency, client?.economics ?? null) : null;
+  const summary = account.to ? summarise(campaigns, days, account.to, account.currency, business.economics) : null;
   // 7 full days, or the whole loaded period including today so far.
   const [from, to] = summary && account.from && account.to ? (span === 30 ? [account.from, account.to] : [summary.from, summary.to]) : ["", ""];
   const rows = campaigns.map((c) => ({ ...c, t: totals(days.filter((d) => d.campaign === c.id), from, to) }))
@@ -48,10 +47,9 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
   const series = from ? Array.from({ length: 30 }, (_, i) => addDays(account.from!, i)).map((day) => { const t = totals(days, day, day); return { day, spend: t.spend, purchases: t.purchases }; }) : [];
   return (
     <>
-      <PageHead title="Campaigns" tone="blue" art="campaigns">Spend, purchases and cost per purchase, next to each client&apos;s limit.</PageHead>
-      {accounts.length > 1 && <nav aria-label="Client" className="mb-5 flex flex-wrap gap-2">{accounts.map((a) => <Link key={a.clientId} href={href(a.clientId, span)} aria-current={a === account ? "page" : undefined} className={chip(a === account)}>{a.clientName}</Link>)}</nav>}
+      <PageHead title="Campaigns" tone="blue" art="campaigns">Spend, purchases and cost per purchase, next to your limit.</PageHead>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0"><p className="break-words font-semibold">{account.clientName}: {account.name}</p><SyncLine account={account} /></div>
+        <div className="min-w-0"><p className="break-words font-semibold">{account.name}</p><SyncLine account={account} /></div>
         {context.role !== "analyst" && <RefreshForm key={account.clientId} clientId={account.clientId} />}
       </div>
       {summary && (
@@ -62,7 +60,7 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
           <section className="mt-8">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h2 className="subtitle">Campaigns, {period(from, to)}</h2>
-              <nav aria-label="Period" className="flex gap-2">{[7, 30].map((d) => <Link key={d} href={href(account.clientId, d)} scroll={false} aria-current={d === span ? "page" : undefined} className={chip(d === span)}>{d === 7 ? "7 full days" : "30 days with today"}</Link>)}</nav>
+              <nav aria-label="Period" className="flex gap-2">{[7, 30].map((d) => <Link key={d} href={`/agency/campaigns?days=${d}`} scroll={false} aria-current={d === span ? "page" : undefined} className={chip(d === span)}>{d === 7 ? "7 full days" : "30 days with today"}</Link>)}</nav>
             </div>
             {rows.length === 0 ? <p className="quiet">No campaign was running or spent money in this period.</p> : (
               <div className="panel overflow-x-auto">

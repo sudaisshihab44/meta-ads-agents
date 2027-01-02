@@ -7,10 +7,9 @@ import { readAnswer } from "@/lib/ask/read-stream";
 
 const IDEAS = ["What should I do next?", "Write 3 ad ideas", "What can I learn from competitors?", "Explain my ad results"];
 
-export function AskPanel({ clients, left: startLeft }: { clients: { id: string; name: string }[]; left: number }) {
+export function AskPanel({ left: startLeft }: { left: number }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
-  const [clientId, setClientId] = useState(clients.length === 1 ? clients[0].id : "");
   const [live, setLive] = useState<string | null>(null); // the answer being written; null when idle
   const [note, setNote] = useState("");
   const [left, setLeft] = useState(startLeft);
@@ -26,7 +25,7 @@ export function AskPanel({ clients, left: startLeft }: { clients: { id: string; 
     const control = new AbortController();
     stop.current = control;
     setTurns(asked); setDraft(""); setNote(""); setLive("");
-    const { answer, problem } = await readAnswer("/agency/ask/answer", { clientId: clientId || null, turns: recentTurns(asked) }, control.signal, (line, soFar) => {
+    const { answer, problem } = await readAnswer("/agency/ask/answer", { turns: recentTurns(asked) }, control.signal, (line, soFar) => {
       if (line.text) setLive(soFar);
       if (line.left !== undefined) setLeft(line.left);
     });
@@ -38,15 +37,8 @@ export function AskPanel({ clients, left: startLeft }: { clients: { id: string; 
   const busy = live !== null;
   return (
     <section className="panel flex h-[calc(100dvh-260px)] min-h-[460px] flex-col">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] p-4">
-        <div className="min-w-0 max-w-full">
-          <label htmlFor="ask-client" className="label">About</label>
-          <select id="ask-client" className="field" value={clientId} disabled={busy} onChange={(e) => { setClientId(e.target.value); setTurns([]); setNote(""); }}>
-            <option value="">All clients</option>
-            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>
-        <div className="flex items-center gap-4">
+      <div className="border-b border-[var(--line)] px-4 py-2">
+        <div className="flex min-h-11 items-center justify-between gap-4">
           <span className="quiet">{left} {left === 1 ? "question" : "questions"} left today</span>
           {turns.length > 0 && !busy && <button type="button" className="link min-h-11 text-sm" onClick={() => { setTurns([]); setNote(""); }}>Clear chat</button>}
         </div>

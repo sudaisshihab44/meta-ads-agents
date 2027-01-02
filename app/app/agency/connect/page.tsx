@@ -7,11 +7,11 @@ import { NotConnected } from "@/components/not-connected";
 import { currentUserId } from "@/lib/auth/session";
 import { metaConfig } from "@/lib/meta/config";
 import { availableAccounts, getConnection, listLinkedAccounts } from "@/lib/meta/store";
+import { getBusiness } from "@/lib/profit/store";
 import { agencyContextFor } from "@/lib/research/load";
-import { listClients } from "@/lib/research/manage";
 
 const RESULTS: Record<string, [good: boolean, text: string]> = {
-  connected: [true, "Connected. Now choose each client's ad account."],
+  connected: [true, "Connected. Now choose your ad account."],
   cancelled: [false, "Nothing was connected, because the Facebook login was cancelled."],
   missing: [false, "Facebook did not give permission to read ads. In your Meta app's login configuration, tick ads_read, then connect again."],
   "too-much": [false, "Not connected. The login gave more rights than reading ads, so Control threw the key away. In your Meta app's login configuration, leave only ads_read ticked."],
@@ -28,7 +28,7 @@ async function ConnectContent({ searchParams }: { searchParams: Promise<{ result
   await connection();
   const userId = await currentUserId();
   const context = userId ? await agencyContextFor(userId) : null;
-  if (!userId || !context) return <NotConnected title="Meta connection">Your account is not linked to an agency yet.</NotConnected>;
+  if (!userId || !context) return <NotConnected title="Meta connection" />;
   if (context.role === "analyst") return <NotConnected title="Meta connection">Only an owner or manager can open this page.</NotConnected>;
   const { result = "", extra = "" } = await searchParams;
   const note = Object.hasOwn(RESULTS, result) ? RESULTS[result] : null;
@@ -36,10 +36,10 @@ async function ConnectContent({ searchParams }: { searchParams: Promise<{ result
   const ready = metaConfig() !== null;
   const link = await getConnection(userId);
   const live = ready && link !== null && !link.needsReconnect;
-  const [clients, linked, available] = live ? await Promise.all([listClients(userId), listLinkedAccounts(userId), availableAccounts(userId)]) : [[], [], null];
+  const [business, linked, available] = live ? await Promise.all([getBusiness(userId), listLinkedAccounts(userId), availableAccounts(userId)]) : [null, [], null];
   return (
     <>
-      <PageHead title="Meta connection" tone="mint" art="connect">This lets Control read your clients&apos; ad results.</PageHead>
+      <PageHead title="Meta connection" tone="mint" art="connect">This lets Control read your ad results.</PageHead>
       {note && (note[0] ? live : true) && (
         <p role="status" className={`panel mb-6 p-4 font-medium ${note[0] ? "text-[var(--good)]" : "text-[var(--bad)]"}`}>{note[1]}{names.length > 0 && ` Extra rights: ${names.join(", ")}.`}</p>
       )}
@@ -53,14 +53,12 @@ async function ConnectContent({ searchParams }: { searchParams: Promise<{ result
       </section>
       {live && available && (
         <section className="mt-8">
-          <h2 className="subtitle">Which ad account belongs to which client?</h2>
+          <h2 className="subtitle">Choose your ad account</h2>
           <p className="quiet mb-3 mt-1">Saving loads the last 30 days. Changing the account deletes the results loaded for the old one.</p>
           {!available.ok ? <p role="alert" className="text-[var(--bad)]">{available.message}</p>
-            : clients.length === 0 ? <p className="quiet"><Link href="/agency/clients" className="link">Add your first client</Link>, then come back here.</p>
+            : !business ? <p className="quiet"><Link href="/agency/business" className="link">Add your business</Link>, then come back here.</p>
             : available.accounts.length === 0 ? <p className="quiet">This Facebook login has no ad accounts that Control can see.</p>
-            : <div className="panel divide-y divide-[var(--line)]">{clients.map((c) => (
-                <LinkAccountForm key={c.id} client={c} current={linked.find((l) => l.clientId === c.id)?.accountId ?? ""} accounts={available.accounts.map((a) => ({ id: a.id, label: `${a.name} (${a.currency}, ${a.id})` }))} />
-              ))}</div>}
+            : <div className="panel"><LinkAccountForm key={business.id} clientId={business.id} current={linked.find((l) => l.clientId === business.id)?.accountId ?? ""} accounts={available.accounts.map((a) => ({ id: a.id, label: `${a.name} (${a.currency}, ${a.id})` }))} /></div>}
         </section>
       )}
       <div className="mt-8"><DisconnectForm connected={link !== null} /></div>

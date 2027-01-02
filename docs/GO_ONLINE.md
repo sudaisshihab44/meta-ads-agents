@@ -51,7 +51,9 @@ notepad "C:\Users\DELL\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-wo
 ## Check it works
 
 1. Open your Render address and sign in with your usual email and password.
-2. Open **Clients**. You should see the same clients as on this PC.
+2. Open **My business**. You should see the same name and numbers as on this PC.
+3. Open **Team**, type a colleague's email and click **Make a link**. Send them the link yourself.
+   - If Supabase has **Confirm email** switched on, they also need to open an email from Supabase. Its built-in email service only reaches people in your Supabase project, so either set up your own email sender there or switch **Confirm email** off. Without an invitation link, a new login sees nothing in Control.
 3. Open the address on your phone too.
 
 ## Good to know

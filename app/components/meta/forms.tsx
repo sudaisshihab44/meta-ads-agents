@@ -20,13 +20,13 @@ export function RefreshForm({ clientId }: { clientId: string }) {
   );
 }
 
-export function LinkAccountForm({ client, current, accounts }: { client: { id: string; name: string }; current: string; accounts: { id: string; label: string }[] }) {
+export function LinkAccountForm({ clientId, current, accounts }: { clientId: string; current: string; accounts: { id: string; label: string }[] }) {
   const [state, action, pending] = useActionState(linkAccountAction, IDLE);
-  const id = `account-${client.id}`;
+  const id = `account-${clientId}`;
   return (
     <form action={action} className="p-5">
-      <input type="hidden" name="clientId" value={client.id} />
-      <label htmlFor={id} className="label break-words">{client.name}</label>
+      <input type="hidden" name="clientId" value={clientId} />
+      <label htmlFor={id} className="label">Ad account</label>
       <div className="flex flex-wrap items-center gap-3">
         <select key={`${current}-${state.values.accountId ?? ""}`} id={id} name="accountId" defaultValue={state.values.accountId ?? current} className="field max-w-md">
           <option value="">No ad account</option>

@@ -4,6 +4,7 @@ import { askConfig, type AskConfig } from "../lib/ask/config";
 import { parseQuestion, recentTurns, type Turn } from "../lib/ask/question";
 import { askData, questionsLeft, takeQuestion } from "../lib/ask/store";
 import { ownerPool } from "../lib/db/owner";
+import { getBusiness } from "../lib/profit/store";
 import { startFakeClaude } from "./fake-claude";
 
 const ids: Record<string, string> = {};
@@ -48,9 +49,8 @@ describe("settings", () => {
 describe("questions", () => {
   const user = (content: string): Turn => ({ role: "user", content });
   it("refuses empty, long, badly ordered and made-up roles", () => {
-    expect(parseQuestion({ clientId: null, turns: [user("Hi")] })).not.toBeNull();
-    for (const turns of [[], [user(" ")], [user("x".repeat(4001))], [{ role: "assistant", content: "a" }], [user("a"), { role: "assistant", content: "b" }], [{ role: "system", content: "a" }]]) expect(parseQuestion({ clientId: null, turns })).toBeNull();
-    expect(parseQuestion({ clientId: "x", turns: [user("Hi")] })).toBeNull();
+    expect(parseQuestion({ turns: [user("Hi")] })).not.toBeNull();
+    for (const turns of [[], [user(" ")], [user("x".repeat(4001))], [{ role: "assistant", content: "a" }], [user("a"), { role: "assistant", content: "b" }], [{ role: "system", content: "a" }]]) expect(parseQuestion({ turns })).toBeNull();
     expect(parseQuestion(null)).toBeNull();
   });
   it("sends only recent turns, starting with a question, and they are accepted", () => {
@@ -58,24 +58,26 @@ describe("questions", () => {
     const recent = recentTurns(turns);
     expect(recent[0].role).toBe("user");
     expect(recent.at(-1)!.content).toBe("30");
-    expect(parseQuestion({ clientId: null, turns: recent })).not.toBeNull();
+    expect(parseQuestion({ turns: recent })).not.toBeNull();
   });
 });
 
 describe("what Claude may see", () => {
-  it("is this agency's figures, never another's, and no emails or ids", async () => {
-    const data = (await askData(ids.ownerA, null))!;
+  it("is this business's figures, never another's, and no emails or ids", async () => {
+    const data = (await askData(ids.ownerA, await getBusiness(ids.ownerA)))!;
     expect(data).toContain("Client A");
     expect(data).toContain("Ad words A");
     expect(data).not.toMatch(/Client B|Rival B|Ad words B|@ask\.test/);
     for (const id of Object.values(ids)) expect(data).not.toContain(id);
   });
-  it("refuses another agency's client and shows a client user nothing", async () => {
-    expect(await askData(ids.ownerA, ids.clientB)).toBeNull();
-    expect(JSON.parse((await askData(ids.viewerA, null))!).clients).toEqual([]);
+  it("refuses another team's business and shows a client user nothing", async () => {
+    const other = await getBusiness(ids.ownerB);
+    expect(await askData(ids.ownerA, other)).toBeNull();
+    expect(await askData(ids.viewerA, await getBusiness(ids.ownerA))).toBeNull();
+    expect(JSON.parse((await askData(ids.viewerA, await getBusiness(ids.viewerA)))!).business).toBe("not set up yet");
   });
-  it("uses the same spending limit as the Clients page", async () => {
-    expect(JSON.parse((await askData(ids.ownerA, ids.clientA))!).clients[0].costs.most_to_spend_on_ads_per_order).toBe("₹368");
+  it("uses the same spending limit as the My business page", async () => {
+    expect(JSON.parse((await askData(ids.ownerA, await getBusiness(ids.ownerA)))!).business.costs.most_to_spend_on_ads_per_order).toBe("₹368");
   });
 });
 

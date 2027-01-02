@@ -33,10 +33,10 @@ export function Answers({ summary: s, account }: { summary: Summary; account: Li
     why = "The ads did not spend anything in these seven days.";
   } else if (s.profit === null) {
     verdict = `${m(week.spend)} spent`;
-    why = s.whyNoProfit === "currency" ? "Your order numbers are in rupees and this account is not, so profit cannot be worked out." : <>Enter <Link href={`/agency/clients/${account.clientId}`} className="link">this client&apos;s order numbers</Link> to see profit or loss.</>;
+    why = s.whyNoProfit === "currency" ? "Your order numbers are in rupees and this account is not, so profit cannot be worked out." : <>Enter <Link href={"/agency/business"} className="link">your order numbers</Link> to see profit or loss.</>;
   } else {
     verdict = <span className={s.profit < 0 ? "text-[var(--bad)]" : "text-[var(--good)]"}>{s.profit < 0 ? `Lost about ${m(-s.profit)}` : `Made about ${m(s.profit)}`}</span>;
-    why = <>Estimate, before the agency fee. {m(week.spend)} spent, {count(week.purchases)} purchases counted by Meta.{week.purchases < FEW_PURCHASES && (week.purchases === 0 ? " If you did get orders, check the tracking." : " That is few, so treat this as a hint.")}</>;
+    why = <>Estimate, before any agency fee. {m(week.spend)} spent, {count(week.purchases)} purchases counted by Meta.{week.purchases < FEW_PURCHASES && (week.purchases === 0 ? " If you did get orders, check the tracking." : " That is few, so treat this as a hint.")}</>;
   }
   const cells: [string, React.ReactNode, React.ReactNode][] = [
     ["Did the ads make or lose money?", verdict, why],

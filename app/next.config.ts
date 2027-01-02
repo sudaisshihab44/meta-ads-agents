@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ],
   }],
+  redirects: async () => [{ source: "/agency/clients/:path*", destination: "/agency/business", permanent: false }], // the old client list
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

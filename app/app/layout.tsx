@@ -8,7 +8,7 @@ const note = Gochi_Hand({ subsets: ["latin"], weight: "400", variable: "--font-g
 
 export const metadata: Metadata = {
   title: "Control",
-  description: "Meta ads for agencies and their clients, judged against real profit.",
+  description: "Your business's Meta ads, judged against real profit.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

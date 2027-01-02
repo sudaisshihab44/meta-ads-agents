@@ -8,7 +8,7 @@ import { parsePageId, parsePastedAds } from "./paste";
 // only turn refusals into plain messages.
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 
-const NO_AGENCY = "Your account is not linked to an agency.";
+const NO_AGENCY = "Your account is not linked to a business.";
 const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
 const Name = z.string().trim().min(1).max(100);
 const Id = z.guid();
@@ -27,30 +27,30 @@ export async function listClients(userId: string): Promise<ClientRow[]> {
 
 export async function addClient(userId: string, input: { name: string }): Promise<Result> {
   const name = Name.safeParse(input.name);
-  if (!name.success) return fail("Type a client name, up to 100 characters.");
+  if (!name.success) return fail("Type the business name, up to 100 characters.");
   const context = await agencyContextFor(userId);
   if (!context) return fail(NO_AGENCY);
-  if (context.role === "analyst") return fail("Only an owner or manager can add clients.");
+  if (context.role === "analyst") return fail("Only an owner or manager can add the business.");
   return withUser(userId, async (c) => {
     const taken = await c.query("select 1 from clients where org_id = $1 and lower(name) = lower($2)", [context.orgId, name.data]);
-    if (taken.rowCount) return fail(`${name.data} is already on your list.`);
+    if (taken.rowCount) return fail(`${name.data} is already saved.`);
     await c.query("insert into clients (org_id, name) values ($1, $2)", [context.orgId, name.data]);
     return { ok: true };
   });
 }
 
 export async function renameClient(userId: string, input: { clientId: string; name: string }): Promise<Result> {
-  if (!Id.safeParse(input.clientId).success) return fail("That client was not found.");
+  if (!Id.safeParse(input.clientId).success) return fail("That business was not found.");
   const name = Name.safeParse(input.name);
-  if (!name.success) return fail("Type a client name, up to 100 characters.");
+  if (!name.success) return fail("Type the business name, up to 100 characters.");
   const context = await agencyContextFor(userId);
   if (!context) return fail(NO_AGENCY);
-  if (context.role === "analyst") return fail("Only an owner or manager can rename clients.");
+  if (context.role === "analyst") return fail("Only an owner or manager can rename the business.");
   return withUser(userId, async (c) => {
     const taken = await c.query("select 1 from clients where org_id = $1 and lower(name) = lower($2) and id <> $3", [context.orgId, name.data, input.clientId]);
-    if (taken.rowCount) return fail(`${name.data} is already on your list.`);
+    if (taken.rowCount) return fail(`${name.data} is already saved.`);
     const { rowCount } = await c.query("update clients set name = $1 where id = $2 and org_id = $3", [name.data, input.clientId, context.orgId]);
-    return rowCount ? { ok: true } : fail("That client was not found.");
+    return rowCount ? { ok: true } : fail("That business was not found.");
   });
 }
 
@@ -58,14 +58,14 @@ const sameName = (typed: string, name: string) => typed.trim().toLowerCase() ===
 
 // Deletes a client with everything saved for it, all or nothing. The typed name guards against a slip.
 export async function deleteClient(userId: string, input: { clientId: string; typedName: string }): Promise<Result> {
-  if (!Id.safeParse(input.clientId).success) return fail("That client was not found.");
+  if (!Id.safeParse(input.clientId).success) return fail("That business was not found.");
   const context = await agencyContextFor(userId);
   if (!context) return fail(NO_AGENCY);
-  if (context.role === "analyst") return fail("Only an owner or manager can delete clients.");
+  if (context.role === "analyst") return fail("Only an owner or manager can delete a business.");
   try {
     return await withUser(userId, async (c) => {
       const { rows } = await c.query<{ name: string }>("select name from clients where id = $1 and org_id = $2 for update", [input.clientId, context.orgId]);
-      if (!rows[0]) return fail("That client was not found.");
+      if (!rows[0]) return fail("That business was not found.");
       if (!sameName(input.typedName, rows[0].name)) return fail(`Nothing was deleted. Type ${rows[0].name} exactly.`);
       await c.query("delete from competitor_ads where competitor_id in (select id from competitors where client_id = $1)", [input.clientId]);
       await c.query("delete from competitors where client_id = $1", [input.clientId]);
@@ -74,13 +74,13 @@ export async function deleteClient(userId: string, input: { clientId: string; ty
       return { ok: true };
     });
   } catch (error) {
-    if (pgCode(error) === "23503") return fail("Nothing was deleted. Someone still has a login for this client.");
+    if (pgCode(error) === "23503") return fail("Nothing was deleted. Someone still has a login for this business.");
     throw error;
   }
 }
 
 export async function addCompetitor(userId: string, input: { clientId: string; name: string; page: string; country: string }): Promise<Result<{ id: string }>> {
-  if (!Id.safeParse(input.clientId).success) return fail("Choose a client.");
+  if (!Id.safeParse(input.clientId).success) return fail("Add your business first.");
   const name = Name.safeParse(input.name);
   if (!name.success) return fail("Type the competitor's name, up to 100 characters.");
   const pageId = parsePageId(input.page);
@@ -96,8 +96,8 @@ export async function addCompetitor(userId: string, input: { clientId: string; n
       return { ok: true as const, id: rows[0].id };
     });
   } catch (error) {
-    if (pgCode(error) === "23505") return fail("That page and country are already saved for this client.");
-    if (pgCode(error) === "23503") return fail("That client was not found.");
+    if (pgCode(error) === "23505") return fail("That page and country are already saved.");
+    if (pgCode(error) === "23503") return fail("That business was not found.");
     throw error;
   }
 }
@@ -124,7 +124,7 @@ export async function updateCompetitor(userId: string, input: { competitorId: st
       return { ok: true };
     });
   } catch (error) {
-    if (pgCode(error) === "23505") return fail("That page and country are already saved for this client.");
+    if (pgCode(error) === "23505") return fail("That page and country are already saved.");
     throw error;
   }
 }
@@ -205,12 +205,13 @@ export async function removeAd(userId: string, adId: string): Promise<Result> {
 
 export interface CompetitorOverview { id: string; name: string; country: string; clientName: string; ads: number; oldestMs: number | null }
 
-export async function listCompetitorOverviews(userId: string): Promise<CompetitorOverview[]> {
+export async function listCompetitorOverviews(userId: string, clientId: string | null = null): Promise<CompetitorOverview[]> {
   return withUser(userId, async (c) => {
     const { rows } = await c.query<{ id: string; name: string; country: string; client: string; ads: number; oldest: string | null }>(
       `select co.id, co.name, co.country, cl.name as client, count(a.id)::int as ads, min(a.delivery_start_ms) as oldest
          from competitors co join clients cl on cl.id = co.client_id left join competitor_ads a on a.competitor_id = co.id
-        group by co.id, cl.name order by lower(co.name), co.country`);
+        where $1::uuid is null or co.client_id = $1
+        group by co.id, cl.name order by lower(co.name), co.country`, [clientId]);
     return rows.map((r) => ({ id: r.id, name: r.name, country: r.country, clientName: r.client, ads: r.ads, oldestMs: r.oldest === null ? null : Number(r.oldest) }));
   });
 }
@@ -218,11 +219,12 @@ export async function listCompetitorOverviews(userId: string): Promise<Competito
 export interface TopAd { id: string; competitorId: string; competitor: string; text: string; startMs: number }
 
 // The ads that started longest ago: often the ones a competitor keeps paying for.
-export async function listLongestAds(userId: string, limit: number): Promise<TopAd[]> {
+export async function listLongestAds(userId: string, limit: number, clientId: string | null = null): Promise<TopAd[]> {
   return withUser(userId, async (c) => {
     const { rows } = await c.query<{ id: string; competitor_id: string; name: string; text: string; start: string }>(
       `select a.id, a.competitor_id, co.name, coalesce(nullif(a.body_text, ''), a.link_title) as text, a.delivery_start_ms as start
-         from competitor_ads a join competitors co on co.id = a.competitor_id order by a.delivery_start_ms, a.id limit $1`, [limit]);
+         from competitor_ads a join competitors co on co.id = a.competitor_id
+        where $2::uuid is null or co.client_id = $2 order by a.delivery_start_ms, a.id limit $1`, [limit, clientId]);
     return rows.map((r) => ({ id: r.id, competitorId: r.competitor_id, competitor: r.name, text: r.text, startMs: Number(r.start) }));
   });
 }

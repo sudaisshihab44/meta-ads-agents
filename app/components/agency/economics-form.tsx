@@ -15,7 +15,7 @@ const FIELDS: { id: EconomicsField; label: string; unit: string; hint: string }[
   { id: "returnRate", label: "Returned or refused orders", unit: "%", hint: "Include cash-on-delivery parcels sent back." },
   { id: "returnCost", label: "Extra cost per return", unit: "₹", hint: "Return shipping, for example. Use 0 if none." },
   { id: "adTax", label: "Tax on ad spend", unit: "%", hint: "Only the part you cannot claim back." },
-  { id: "agencyFee", label: "Agency fee per month", unit: "₹", hint: "Use 0 if there is none." },
+  { id: "agencyFee", label: "Ads agency or freelancer fee per month", unit: "₹", hint: "Use 0 if there is none." },
 ];
 
 export function EconomicsForm({ clientId, initial, canEdit }: { clientId: string; initial: EconomicsText; canEdit: boolean }) {
@@ -46,7 +46,7 @@ export function EconomicsForm({ clientId, initial, canEdit }: { clientId: string
             <h2 className="headline">Spend up to {wholeRupees(profit.breakEvenCpaMinor)} on ads to win one order</h2>
             <p className="mt-2 max-w-prose text-[#d9d0ea]">
               That is the break-even point. Above it, each order loses money. In Ads Manager, look for a return (ROAS) above {(Math.ceil(profit.breakEvenRoas! * 100) / 100).toFixed(2)}.
-              {profit.ordersToCoverFee ? ` The agency fee needs about ${profit.ordersToCoverFee.toLocaleString("en-IN")} orders a month on top, before ad costs.` : ""}
+              {profit.ordersToCoverFee ? ` That monthly fee needs about ${profit.ordersToCoverFee.toLocaleString("en-IN")} orders a month on top, before ad costs.` : ""}
             </p>
             <div className="mt-6"><OrderStrip economics={parsed.value} profit={profit} /></div>
           </>

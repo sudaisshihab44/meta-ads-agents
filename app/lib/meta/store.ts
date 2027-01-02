@@ -99,7 +99,7 @@ export async function listLinkedAccounts(userId: string): Promise<LinkedAccount[
 export async function linkAccount(userId: string, clientId: string, accountId: string): Promise<Result> {
   const orgId = await editor(userId);
   if (!orgId) return { ok: false, message: NOT_ALLOWED };
-  if (!z.guid().safeParse(clientId).success) return { ok: false, message: "That client was not found." };
+  if (!z.guid().safeParse(clientId).success) return { ok: false, message: "That business was not found." };
   if (!accountId) {
     await withUser(userId, (c) => c.query("delete from ad_accounts where client_id = $1 and org_id = $2", [clientId, orgId]));
     return { ok: true };
@@ -119,8 +119,8 @@ export async function linkAccount(userId: string, clientId: string, accountId: s
     });
   } catch (error) {
     const code = (error as { code?: string }).code;
-    if (code === "23505") return { ok: false, message: "Another client already uses that ad account." };
-    if (code === "23503") return { ok: false, message: "That client was not found." };
+    if (code === "23505") return { ok: false, message: "Another business here already uses that ad account." };
+    if (code === "23503") return { ok: false, message: "That business was not found." };
     throw error;
   }
   return syncClient(userId, clientId);
@@ -131,7 +131,7 @@ export async function syncClient(userId: string, clientId: string, now = new Dat
   const orgId = await editor(userId);
   if (!config || !orgId) return { ok: false, message: config ? NOT_ALLOWED : "The Meta settings are not filled in yet." };
   const account = (await listLinkedAccounts(userId)).find((a) => a.clientId === clientId);
-  if (!account) return { ok: false, message: "This client has no ad account yet." };
+  if (!account) return { ok: false, message: "No ad account is chosen yet." };
   const until = todayIn(account.timeZone, now);
   const since = addDays(until, 1 - DAYS);
   let data: ReturnType<typeof toRows>;

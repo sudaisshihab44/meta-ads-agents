@@ -95,7 +95,7 @@ describe("loading results", () => {
     await login();
     expect(await linkAccount(ids.ownerA, ids.clientA1, "999")).toMatchObject({ ok: false });
     await linkAccount(ids.ownerA, ids.clientA1, "501");
-    expect(await linkAccount(ids.ownerA, ids.clientA2, "501")).toMatchObject({ ok: false, message: expect.stringContaining("Another client") });
+    expect(await linkAccount(ids.ownerA, ids.clientA2, "501")).toMatchObject({ ok: false, message: expect.stringContaining("Another business") });
     expect(await linkAccount(ids.ownerA, ids.clientB1, "502")).toMatchObject({ ok: false });
     expect(await linkAccount(ids.analystA, ids.clientA2, "502")).toMatchObject({ ok: false });
   });

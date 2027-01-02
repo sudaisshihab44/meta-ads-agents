@@ -5,7 +5,7 @@ import { agencyName } from "@/lib/research/load";
 
 async function AgencyName() {
   const userId = await currentUserId();
-  return <>{(userId && (await agencyName(userId))) || "No agency linked"}</>;
+  return <>{(userId && (await agencyName(userId))) || "Not on a team yet"}</>;
 }
 
 export default function AgencyLayout({ children }: { children: React.ReactNode }) {

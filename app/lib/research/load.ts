@@ -46,7 +46,7 @@ export interface ScoredAdRow {
 }
 
 // Only ads that have a score. Untagged ads count as low confidence, never as a guessed hook type.
-export async function listScoredAds(userId: string): Promise<ScoredAdRow[]> {
+export async function listScoredAds(userId: string, clientId: string | null = null): Promise<ScoredAdRow[]> {
   return withUser(userId, async (client) => {
     const { rows } = await client.query<{
       id: string; page_name: string; hook: string | null; conf: string | null;
@@ -59,7 +59,8 @@ export async function listScoredAds(userId: string): Promise<ScoredAdRow[]> {
          join competitor_ads ca on ca.id = s.competitor_ad_id
          left join lateral (
            select tag from ad_tags where competitor_ad_id = ca.id order by created_at desc limit 1
-         ) t on true`,
+         ) t on true
+        where $1::uuid is null or exists (select 1 from competitors co where co.id = ca.competitor_id and co.client_id = $1)`, [clientId],
     );
     return rows.map((r) => ({
       id: r.id,

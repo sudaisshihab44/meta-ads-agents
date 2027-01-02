@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { clearChatAction, keepAnswerAction, settleHandoffAction } from "@/app/agency/actions";
 import { Answer } from "@/components/agency/answer";
@@ -17,12 +16,11 @@ import { Stage } from "./stage";
 
 interface Job { question: string; text: string; step: "sending" | "thinking" | "writing" }
 type Tab = "chat" | "results" | "skills";
-interface Props { clients: { id: string; name: string }[]; clientId: string; chats: Exchange[]; enabled: string[]; canEdit: boolean; ready: boolean; left: number }
+interface Props { business: string | null; chats: Exchange[]; enabled: string[]; canEdit: boolean; ready: boolean; left: number }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function Office({ clients, clientId, chats, enabled, canEdit, ready, left: startLeft }: Props) {
-  const router = useRouter();
+export function Office({ business, chats, enabled, canEdit, ready, left: startLeft }: Props) {
   const [room, setRoom] = useState<string | null>(null);
   const [who, setWho] = useState(LEAD);
   const [tab, setTab] = useState<Tab>("chat");
@@ -41,10 +39,8 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
   const on = useMemo(() => new Set([LEAD, ...enabled]), [enabled]);
   const member = findMember(who)!;
   const job = jobs[who];
-  const busy = Object.keys(jobs).length > 0;
   const thread = list.filter((e) => e.agent === who);
   const results = list.filter((e) => e.kept);
-  const client = clients.find((c) => c.id === clientId);
 
   // Next.js keeps a page you left in memory, so the full-width layout is switched off on the way out.
   useLayoutEffect(() => {
@@ -77,7 +73,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
     setJobs((j) => ({ ...j, [to]: { question, text: "", step: "sending" } }));
     setNotes((n) => ({ ...n, [to]: "" }));
     let saved: Exchange | null = null;
-    const { answer, problem, stopped } = await readAnswer("/agency/agents/answer", { agent: to, clientId: clientId || null, question }, control.signal, (line, soFar) => {
+    const { answer, problem, stopped } = await readAnswer("/agency/agents/answer", { agent: to, question }, control.signal, (line, soFar) => {
       if (line.left !== undefined) setLeft(line.left);
       if (line.step === "thinking") put({ step: "thinking" });
       if (line.text) put({ step: "writing", text: soFar });
@@ -121,7 +117,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
   }
   async function clear() {
     setClearing(false);
-    if (await clearChatAction(who, clientId || null)) setList((l) => l.filter((e) => e.agent !== who || e.kept));
+    if (await clearChatAction(who)) setList((l) => l.filter((e) => e.agent !== who || e.kept));
     else setNotes((n) => ({ ...n, [who]: "The chat could not be cleared. Try again." }));
   }
 
@@ -173,7 +169,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
 
   const steps = job && [
     ["Message received", job.step !== "sending"],
-    [client ? `Read ${client.name}'s saved numbers` : "Read every client's saved numbers", job.step !== "sending"],
+    [business ? `Read ${business}'s saved numbers` : "Looked for your business's numbers", job.step !== "sending"],
     ["Thinking it through", job.step === "writing"],
     ["Writing the answer", false],
   ] as const;
@@ -211,13 +207,7 @@ export function Office({ clients, clientId, chats, enabled, canEdit, ready, left
             <p className="title !text-[22px]">{room ? ROOMS.find((r) => r.id === room)!.name : "Whole office"}</p>
             <p className="quiet">{room ? ROOMS.find((r) => r.id === room)!.about : plural(shown.length, "agent")}, {ready ? plural(left, "question") + " left today" : "no Claude key yet"}</p>
           </div>
-          <div className="w-44 max-w-full">
-            <label htmlFor="office-client" className="sr-only">Client</label>
-            <select id="office-client" className="field" value={clientId} disabled={busy} onChange={(e) => router.push(`/agency/agents${e.target.value ? `?client=${e.target.value}` : ""}`)}>
-              <option value="">All clients</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
+          {business && <p className="chip max-w-[14rem] truncate" title={business}>{business}</p>}
         </header>
         <Stage room={room} states={states} onPick={choose} label={label} raised={next?.from.id ?? null} />
       </section>

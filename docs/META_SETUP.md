@@ -45,10 +45,10 @@ Run `scripts/meta-settings.ps1`. It asks for the App ID, App secret and Configur
 
 1. Open http://localhost:3000/agency/connect and click **Connect with Facebook**.
 2. Approve the login.
-3. Choose the ad account for each client and click **Save**. The last 30 days load.
+3. Choose your ad account and click **Save**. The last 30 days load.
 
 ## Good to know
 
 - The login lasts about 60 days. Control shows the date, and you click **Connect again**.
-- Until Meta reviews the app, only people with a role on it can connect. Reading clients' ad accounts for them needs App Review and business verification.
+- Until Meta reviews the app, only people with a role on it can connect. Anyone else's ad account needs App Review and business verification.
 - **Disconnect Meta** deletes the key and all loaded results from Control.

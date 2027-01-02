@@ -7,7 +7,8 @@ import { clearChat, keepExchange, settleHandoff } from "@/lib/agents/chats";
 import { setCapability } from "@/lib/agents/store";
 import { disconnect, linkAccount, syncClient } from "@/lib/meta/store";
 import { ECONOMICS_FIELDS, parseEconomics, type EconomicsText } from "@/lib/profit/parse";
-import { saveEconomics } from "@/lib/profit/store";
+import { getBusiness, saveEconomics, switchBusiness } from "@/lib/profit/store";
+import { cancelInvite, changeRole, createInvite, removePerson } from "@/lib/team/store";
 import { addClient, addCompetitor, addPastedAds, deleteClient, deleteCompetitor, removeAd, renameClient, updateCompetitor } from "@/lib/research/manage";
 
 // Every action checks the session itself: a form action can be called without opening its page.
@@ -16,7 +17,7 @@ export interface FormState { status: "idle" | "ok" | "error"; message: string; v
 const SIGNED_OUT = "You are signed out. Open the sign-in page, then try again.";
 const FAILED = "Something went wrong and nothing was saved. Try again.";
 
-type Outcome = { ok: true; message: string } | { ok: false; message: string };
+type Outcome = { ok: true; message: string; values?: Record<string, string> } | { ok: false; message: string };
 
 async function run(form: FormData, fields: string[], work: (userId: string, v: Record<string, string>) => Promise<Outcome>): Promise<FormState> {
   const values: Record<string, string> = {};
@@ -34,20 +35,56 @@ async function run(form: FormData, fields: string[], work: (userId: string, v: R
   }
   if (!outcome.ok) return { status: "error", message: outcome.message, values }; // keep what was typed
   refresh();
-  return { status: "ok", message: outcome.message, values: {} };
+  return { status: "ok", message: outcome.message, values: outcome.values ?? {} };
 }
 
-export async function addClientAction(_: FormState, form: FormData): Promise<FormState> {
+export async function addBusinessAction(_: FormState, form: FormData): Promise<FormState> {
   return run(form, ["name"], async (userId, v) => {
     const r = await addClient(userId, { name: v.name });
-    return r.ok ? { ok: true, message: `Added ${v.name.trim()}. Click the name to enter its profit numbers.` } : r;
+    return r.ok ? { ok: true, message: `Saved.` } : r;
   });
 }
 
-export async function renameClientAction(_: FormState, form: FormData): Promise<FormState> {
+export async function renameBusinessAction(_: FormState, form: FormData): Promise<FormState> {
   return run(form, ["clientId", "name"], async (userId, v) => {
     const r = await renameClient(userId, { clientId: v.clientId, name: v.name });
     return r.ok ? { ok: true, message: "Name saved." } : r;
+  });
+}
+
+export async function switchBusinessAction(_: FormState, form: FormData): Promise<FormState> {
+  return run(form, ["clientId"], async (userId, v) => {
+    const r = await switchBusiness(userId, v.clientId);
+    return r.ok ? { ok: true, message: "" } : r;
+  });
+}
+
+// The link's secret part goes back to the owner once. Only its fingerprint is saved.
+export async function inviteAction(_: FormState, form: FormData): Promise<FormState> {
+  return run(form, ["email", "role"], async (userId, v) => {
+    const r = await createInvite(userId, { email: v.email, role: v.role });
+    return r.ok ? { ok: true, message: "", values: { token: r.token, email: r.email } } : r;
+  });
+}
+
+export async function cancelInviteAction(_: FormState, form: FormData): Promise<FormState> {
+  return run(form, ["inviteId"], async (userId, v) => {
+    const r = await cancelInvite(userId, v.inviteId);
+    return r.ok ? { ok: true, message: "" } : r;
+  });
+}
+
+export async function changeRoleAction(_: FormState, form: FormData): Promise<FormState> {
+  return run(form, ["personId", "role"], async (userId, v) => {
+    const r = await changeRole(userId, v.personId, v.role);
+    return r.ok ? { ok: true, message: "Saved." } : r;
+  });
+}
+
+export async function removePersonAction(_: FormState, form: FormData): Promise<FormState> {
+  return run(form, ["personId"], async (userId, v) => {
+    const r = await removePerson(userId, v.personId);
+    return r.ok ? { ok: true, message: "" } : r;
   });
 }
 
@@ -67,18 +104,20 @@ export async function deleteCompetitorAction(_: FormState, form: FormData): Prom
   return state;
 }
 
-export async function deleteClientAction(_: FormState, form: FormData): Promise<FormState> {
+export async function deleteBusinessAction(_: FormState, form: FormData): Promise<FormState> {
   const state = await run(form, ["id", "typedName"], async (userId, v) => {
     const r = await deleteClient(userId, { clientId: v.id, typedName: v.typedName });
     return r.ok ? { ok: true, message: "Deleted." } : r;
   });
-  if (state.status === "ok") redirect("/agency/clients?result=deleted"); // the page it was on is gone
+  if (state.status === "ok") redirect("/agency/business?result=deleted"); // the page it was on is gone
   return state;
 }
 
 export async function addCompetitorAction(_: FormState, form: FormData): Promise<FormState> {
-  return run(form, ["clientId", "name", "page", "country"], async (userId, v) => {
-    const r = await addCompetitor(userId, { clientId: v.clientId, name: v.name, page: v.page, country: v.country });
+  return run(form, ["name", "page", "country"], async (userId, v) => {
+    const business = await getBusiness(userId);
+    if (!business) return { ok: false, message: "Add your business first." };
+    const r = await addCompetitor(userId, { clientId: business.id, name: v.name, page: v.page, country: v.country });
     return r.ok ? { ok: true, message: `Added ${v.name.trim()}. Click the name in the list above to paste their ads.` } : r;
   });
 }
@@ -154,6 +193,6 @@ export async function keepAnswerAction(id: string, kept: boolean): Promise<boole
 export async function settleHandoffAction(id: string, index: number): Promise<boolean> {
   return saved((userId) => settleHandoff(userId, String(id), Number(index)));
 }
-export async function clearChatAction(agent: string, clientId: string | null): Promise<boolean> {
-  return saved((userId) => clearChat(userId, String(agent), clientId === null ? null : String(clientId)));
+export async function clearChatAction(agent: string): Promise<boolean> {
+  return saved(async (userId) => clearChat(userId, String(agent), (await getBusiness(userId))?.id ?? null));
 }

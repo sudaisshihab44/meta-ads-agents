@@ -22,7 +22,7 @@ async function CompetitorContent({ params }: { params: Promise<{ id: string }> }
   const now = new Date().getTime();
   return (
     <>
-      <PageHead title={competitor.name} tone="pink" back={{ href: "/agency/research", label: "All competitors" }}>For {competitor.clientName}. Ads in {countryName(competitor.country)}. Page ID {competitor.pageId}.</PageHead>
+      <PageHead title={competitor.name} tone="pink" back={{ href: "/agency/research", label: "All competitors" }}>Ads in {countryName(competitor.country)}. Page ID {competitor.pageId}.</PageHead>
       <section className="panel p-6"><PasteAdsForm competitorId={competitor.id} /></section>
       <h2 className="subtitle mt-10">Saved ads ({ads.length})</h2>
       {ads.length === 0 ? (

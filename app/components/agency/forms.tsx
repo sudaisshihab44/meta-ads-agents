@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addAdsAction, addClientAction, addCompetitorAction, deleteClientAction, deleteCompetitorAction, removeAdAction, renameClientAction, updateCompetitorAction, type FormState } from "@/app/agency/actions";
+import { addAdsAction, addBusinessAction, addCompetitorAction, deleteBusinessAction, deleteCompetitorAction, removeAdAction, switchBusinessAction, renameBusinessAction, updateCompetitorAction, type FormState } from "@/app/agency/actions";
 
 const IDLE: FormState = { status: "idle", message: "", values: {} };
 const FIELD = "field";
@@ -24,16 +24,27 @@ function Message({ state }: { state: FormState }) {
   );
 }
 
-export function ClientForm() {
-  const [state, action, pending] = useActionState(addClientAction, IDLE);
+export function BusinessForm({ suggested }: { suggested: string }) {
+  const [state, action, pending] = useActionState(addBusinessAction, IDLE);
   return (
     <form action={action} className="flex max-w-md flex-col gap-3">
       <div>
-        <label htmlFor="client-name" className={LABEL}>Client name</label>
-        <input id="client-name" name="name" required maxLength={100} defaultValue={state.values.name} className={FIELD} />
+        <label htmlFor="business-name" className={LABEL}>Business name</label>
+        <input id="business-name" name="name" required maxLength={100} defaultValue={state.values.name ?? suggested} className={FIELD} />
       </div>
-      <Submit pending={pending}>Add client</Submit>
+      <Submit pending={pending}>Save and add numbers</Submit>
       <Message state={state} />
+    </form>
+  );
+}
+
+export function SwitchBusinessForm({ business }: { business: { id: string; name: string } }) {
+  const [state, action, pending] = useActionState(switchBusinessAction, IDLE);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="clientId" value={business.id} />
+      <button type="submit" disabled={pending} aria-label={`Use ${business.name}`} className="btn">{pending ? "Switching…" : "Use this one"}</button>
+      {state.status === "error" && <Message state={state} />}
     </form>
   );
 }
@@ -62,8 +73,8 @@ function DeleteForm({ what, item, warning, submit }: { what: string; item: { id:
   );
 }
 
-export function DeleteClientForm({ client }: { client: { id: string; name: string } }) {
-  return <DeleteForm what="client" item={client} submit={deleteClientAction}
+export function DeleteBusinessForm({ business }: { business: { id: string; name: string } }) {
+  return <DeleteForm what="business" item={business} submit={deleteBusinessAction}
     warning="This deletes its profit numbers, competitors, saved ads and loaded Meta results from Control. It cannot be undone. Ads on Meta are not touched." />;
 }
 
@@ -72,17 +83,17 @@ export function DeleteCompetitorForm({ competitor, ads }: { competitor: { id: st
     warning={`This deletes the competitor${ads ? ` and ${ads} saved ${ads === 1 ? "ad" : "ads"}, with any scores and labels` : ""}. It cannot be undone.`} />;
 }
 
-export function RenameClientForm({ client }: { client: { id: string; name: string } }) {
-  const [state, action, pending] = useActionState(renameClientAction, IDLE);
-  const id = `rename-${client.id}`;
+export function RenameBusinessForm({ business }: { business: { id: string; name: string } }) {
+  const [state, action, pending] = useActionState(renameBusinessAction, IDLE);
+  const id = `rename-${business.id}`;
   return (
     <details className="mt-8">
-      <summary className={SUMMARY}>Rename this client</summary>
+      <summary className={SUMMARY}>Rename the business</summary>
       <form action={action} className="panel mt-3 flex max-w-lg flex-col gap-3 p-5">
-        <input type="hidden" name="clientId" value={client.id} />
+        <input type="hidden" name="clientId" value={business.id} />
         <div>
           <label htmlFor={id} className={LABEL}>New name</label>
-          <input id={id} name="name" required maxLength={100} autoComplete="off" defaultValue={state.values.name ?? client.name} className={FIELD} />
+          <input id={id} name="name" required maxLength={100} autoComplete="off" defaultValue={state.values.name ?? business.name} className={FIELD} />
         </div>
         <Submit pending={pending}>Save name</Submit>
         <Message state={state} />
@@ -122,19 +133,11 @@ export function EditCompetitorForm({ competitor, countries }: { competitor: { id
   );
 }
 
-export function CompetitorForm({ clients, countries }: { clients: { id: string; name: string }[]; countries: { code: string; name: string }[] }) {
+export function CompetitorForm({ countries }: { countries: { code: string; name: string }[] }) {
   const [state, action, pending] = useActionState(addCompetitorAction, IDLE);
   const v = state.values;
-  const onlyClient = clients.length === 1 ? clients[0].id : "";
   return (
     <form action={action} className="grid max-w-3xl gap-4 md:grid-cols-2">
-      <div>
-        <label htmlFor="competitor-client" className={LABEL}>For which client?</label>
-        <select key={`c-${v.clientId ?? ""}`} id="competitor-client" name="clientId" required defaultValue={v.clientId ?? onlyClient} className={FIELD}>
-          <option value="">Choose a client</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
       <div>
         <label htmlFor="competitor-name" className={LABEL}>Competitor name</label>
         <input id="competitor-name" name="name" required maxLength={100} defaultValue={v.name} className={FIELD} />

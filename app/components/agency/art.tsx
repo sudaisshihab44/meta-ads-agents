@@ -4,12 +4,13 @@ const line = { stroke: INK, strokeWidth: 3, strokeLinecap: "round", strokeLinejo
 const wait = (n: number) => ({ "--at": n }) as React.CSSProperties;
 
 const ART = {
-  // Three clients, each with a different slice left for ads.
-  clients: [[150, 52], [110, 92], [176, 26]].map(([cost, left], i) => (
-    <g key={i} transform={`translate(${18 + (i % 2) * 14} ${18 + i * 46})`}>
-      <rect className="art-grow" style={wait(i)} width={cost} height="34" rx="6" fill={INK} />
-      <rect className="art-pop" style={wait(i + 3)} x={cost + 5} width={left} height="34" rx="6" fill="#ffb224" />
-    </g>
+  // One order paying its costs, step by step. Yellow is what is left for ads.
+  business: [[0, 92, INK], [92, 46, "#4b3780"], [138, 30, "#7d68b3"], [168, 62, "#ffb224"]].map(([x, w, fill], i) => (
+    <rect key={i} className={i === 3 ? "art-pop" : "art-grow"} style={wait(i * 2)} x={12 + Number(x)} y={14 + i * 34} width={w} height="28" rx="6" fill={String(fill)} />
+  )),
+  // People arriving, one after another.
+  team: [[62, "#7c3aed"], [128, "#ffb224"], [194, INK]].map(([x, fill], i) => (
+    <g key={i} className="art-pop" style={wait(i * 2)}><circle cx={x} cy="58" r="22" fill="#fff" stroke={INK} strokeWidth="3" /><path d={`M${Number(x) - 30} 138c0-34 12-48 30-48s30 14 30 48Z`} fill={String(fill)} stroke={INK} strokeWidth="3" strokeLinejoin="round" /></g>
   )),
   // Bars climbing towards the profit limit.
   campaigns: (<>

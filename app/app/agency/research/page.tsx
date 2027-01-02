@@ -5,15 +5,16 @@ import { Loading, PageHead } from "@/components/agency/bits";
 import { CompetitorForm } from "@/components/agency/forms";
 import { NotConnected } from "@/components/not-connected";
 import { currentUserId } from "@/lib/auth/session";
+import { getBusiness } from "@/lib/profit/store";
 import { agencyContextFor, listScoredAds } from "@/lib/research/load";
 import { COUNTRIES, countryName } from "@/lib/research/countries";
-import { listClients, listCompetitorOverviews } from "@/lib/research/manage";
+import { listCompetitorOverviews } from "@/lib/research/manage";
 import { RadialChart } from "@/components/research/RadialChart";
 import { ScoreTable } from "@/components/research/ScoreTable";
 import { daysRunning } from "@/lib/research/score";
 import { parseSort, sortScored, type SortKey } from "@/lib/research/sort";
 
-// Real data only: the signed-in user's agency org, read under row-level security.
+// Real data only: the signed-in user's business, read under row-level security.
 async function ResearchContent({ sort, deleted }: { sort: SortKey; deleted: boolean }) {
   await connection();
   const userId = await currentUserId();
@@ -22,9 +23,10 @@ async function ResearchContent({ sort, deleted }: { sort: SortKey; deleted: bool
   }
   const context = await agencyContextFor(userId);
   if (!context) {
-    return <NotConnected title="Competitor research">Your account is not linked to an agency yet. Ask an agency owner to add you.</NotConnected>;
+    return <NotConnected title="Competitor research" />;
   }
-  const [competitors, clients, scoredAds] = await Promise.all([listCompetitorOverviews(userId), listClients(userId), listScoredAds(userId)]);
+  const business = await getBusiness(userId);
+  const [competitors, scoredAds] = business ? await Promise.all([listCompetitorOverviews(userId, business.id), listScoredAds(userId, business.id)]) : [[], []];
   const scored = sortScored(scoredAds, sort);
   const now = new Date().getTime();
   return (
@@ -39,7 +41,7 @@ async function ResearchContent({ sort, deleted }: { sort: SortKey; deleted: bool
                 <span className="note-flat" data-tone={c.oldestMs === null ? "blue" : "yellow"}>{c.oldestMs === null ? "no ads yet" : <><b className="tabular-nums">{daysRunning(c.oldestMs, now)}</b> days</>}</span>
                 <span className="min-w-0">
                   <strong className="subtitle block break-words">{c.name}</strong>
-                  <span className="quiet block break-words">For {c.clientName}, {countryName(c.country)}</span>
+                  <span className="quiet block break-words">{countryName(c.country)}</span>
                   <span className="mt-2 block">{c.ads === 1 ? "1 saved ad" : `${c.ads} saved ads`}</span>
                 </span>
               </Link>
@@ -49,10 +51,10 @@ async function ResearchContent({ sort, deleted }: { sort: SortKey; deleted: bool
       )}
       <section className="panel mt-8 p-6">
         <h2 className="subtitle mb-4">{competitors.length ? "Add another competitor" : "Add your first competitor"}</h2>
-        {clients.length === 0 ? (
-          <p className="quiet">Competitors belong to a client. <Link href="/agency/clients" className="link">Add your first client</Link>, then come back here.</p>
+        {!business ? (
+          <p className="quiet"><Link href="/agency/business" className="link">Add your business first</Link>, then come back here.</p>
         ) : (
-          <CompetitorForm clients={clients.map(({ id, name }) => ({ id, name }))} countries={COUNTRIES} />
+          <CompetitorForm countries={COUNTRIES} />
         )}
       </section>
       <section className="mt-10">

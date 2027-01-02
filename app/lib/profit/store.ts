@@ -22,8 +22,26 @@ function toOverview(r: Row): ClientOverview {
   };
 }
 
+// Every business saved here, the one in use first. Normally there is only one.
 export async function listClientOverviews(userId: string): Promise<ClientOverview[]> {
-  return withUser(userId, async (c) => (await c.query<Row>(`${SELECT} order by lower(cl.name)`)).rows.map(toOverview));
+  return withUser(userId, async (c) => (await c.query<Row>(`${SELECT} order by cl.is_main desc, cl.created_at, cl.id`)).rows.map(toOverview));
+}
+
+// The business this team works on.
+export async function getBusiness(userId: string): Promise<ClientOverview | null> {
+  return (await listClientOverviews(userId))[0] ?? null;
+}
+
+export async function switchBusiness(userId: string, id: string): Promise<Result> {
+  const context = await agencyContextFor(userId);
+  if (!context || !(await getClientOverview(userId, id))) return { ok: false, message: "That business was not found." };
+  if (context.role === "analyst") return { ok: false, message: "Only an owner or manager can switch the business." };
+  await withUser(userId, async (c) => {
+    await c.query("select pg_advisory_xact_lock(hashtext($1))", [`main:${context.orgId}`]);
+    await c.query("update clients set is_main = false where org_id = $1 and is_main", [context.orgId]);
+    await c.query("update clients set is_main = true where org_id = $1 and id = $2", [context.orgId, id]);
+  });
+  return { ok: true };
 }
 
 export async function getClientOverview(userId: string, id: string): Promise<ClientOverview | null> {
@@ -33,7 +51,7 @@ export async function getClientOverview(userId: string, id: string): Promise<Cli
 
 export async function saveEconomics(userId: string, clientId: string, e: OrderEconomics): Promise<Result> {
   const context = await agencyContextFor(userId);
-  if (!context || !(await getClientOverview(userId, clientId))) return { ok: false, message: "That client was not found." };
+  if (!context || !(await getClientOverview(userId, clientId))) return { ok: false, message: "That business was not found." };
   if (context.role === "analyst") return { ok: false, message: "Only an owner or manager can change these numbers." };
   await withUser(userId, (c) => c.query(
     `insert into unit_economics (client_id, org_id, order_value_minor, margin_bp, fulfilment_minor, return_rate_bp, return_cost_minor, ad_tax_bp, agency_fee_minor)

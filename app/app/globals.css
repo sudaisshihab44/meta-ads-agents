@@ -236,3 +236,8 @@ main.has-office > div { max-width: none; padding: 0; }
   .office-members { display: block; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
   .office-main[data-room="one"] .office-role { display: inline; }
 }
+
+/* One person on the team. */
+.person { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; font-family: var(--font-display); font-weight: 700; font-size: 20px; background: #bcd5fc; color: #1d1230; }
+.person[data-role="owner"] { background: #ffdc8f; }
+.person[data-role="manager"] { background: #dccfff; }

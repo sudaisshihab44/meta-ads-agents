@@ -4,7 +4,8 @@ import { listLinkedAccounts, readSaved } from "../meta/store";
 import { campaignStatus, summarise } from "../meta/summary";
 import { orderProfit } from "../profit/engine";
 import { wholeRupees } from "../profit/money";
-import { listClientOverviews, type ClientOverview } from "../profit/store";
+import { getClientOverview, type ClientOverview } from "../profit/store";
+import { listLongestAds } from "../research/manage";
 import { daysRunning } from "../research/score";
 
 const ASKED = "claude.asked";
@@ -59,24 +60,18 @@ async function adResults(userId: string, client: ClientOverview, accounts: Await
   };
 }
 
-// What Claude may see: this agency's own saved figures. No emails, keys or ids. Null if the client is not theirs.
-export async function askData(userId: string, clientId: string | null, now = new Date()): Promise<string | null> {
-  const all = await listClientOverviews(userId);
-  const chosen = clientId ? all.filter((c) => c.id === clientId) : all.slice(0, 20);
-  if (clientId && !chosen.length) return null;
-  const accounts = await listLinkedAccounts(userId);
-  const ads = await withUser(userId, async (c) => (await c.query<{ client_id: string; name: string; text: string; start: string }>(
-    `select client_id, name, text, start from (
-       select co.client_id, co.name, left(coalesce(nullif(a.body_text, ''), a.link_title), 600) as text, a.delivery_start_ms as start,
-              row_number() over (partition by co.client_id order by a.delivery_start_ms, a.id) as n
-         from competitor_ads a join competitors co on co.id = a.competitor_id where co.client_id = any($1::uuid[])) x
-      where n <= $2 order by start`, [chosen.map((c) => c.id), clientId ? 15 : 3])).rows);
-  const clients = [];
-  for (const client of chosen) {
-    clients.push({
-      name: client.name, costs: costs(client), meta_ads: await adResults(userId, client, accounts), competitors_saved: client.competitors,
-      longest_running_competitor_ads: ads.filter((a) => a.client_id === client.id).map((a) => ({ competitor: a.name, days_since_start: daysRunning(Number(a.start), now.getTime()), text: a.text })),
-    });
-  }
-  return JSON.stringify({ today: now.toISOString().slice(0, 10), clients_in_control: all.length, clients_shown: clients.length, clients });
+// What Claude may see: this business's own saved figures. No emails, keys or ids. Null if it is not theirs.
+export async function askData(userId: string, business: ClientOverview | null, now = new Date()): Promise<string | null> {
+  const today = now.toISOString().slice(0, 10);
+  if (!business) return JSON.stringify({ today, business: "not set up yet" });
+  const mine = await getClientOverview(userId, business.id); // read again under this person's own rights
+  if (!mine) return null;
+  const [accounts, ads] = await Promise.all([listLinkedAccounts(userId), listLongestAds(userId, 15, mine.id)]);
+  return JSON.stringify({
+    today,
+    business: {
+      name: mine.name, costs: costs(mine), meta_ads: await adResults(userId, mine, accounts), competitors_saved: mine.competitors,
+      longest_running_competitor_ads: ads.map((a) => ({ competitor: a.competitor, days_since_start: daysRunning(a.startMs, now.getTime()), text: a.text.slice(0, 600) })),
+    },
+  });
 }
