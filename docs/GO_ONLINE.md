@@ -45,7 +45,7 @@ notepad "C:\Users\DELL\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-wo
 
 1. Open **Authentication**, then **URL Configuration**. Put your Render address in **Site URL**.
 2. Under **Redirect URLs**, add your Render address followed by `/auth/callback`. Keep the localhost one.
-3. In the **Authentication** sign-in settings, turn off **Allow new users to sign up**.
+3. In the **Authentication** sign-in settings, keep **Allow new users to sign up** on, so people you invite can create their login. A login without an invitation sees nothing in Control.
 4. Open **Integrations**, then **Data API**, and turn **Enable Data API** off. Control doesn't use it.
 
 ## Check it works
@@ -54,7 +54,7 @@ notepad "C:\Users\DELL\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-wo
 2. Open **My business**. You should see the same name and numbers as on this PC.
 3. Open **Team**, type a colleague's email and click **Make a link**. Send them the link yourself.
    - If Supabase has **Confirm email** switched on, they also need to open an email from Supabase. Its built-in email service only reaches people in your Supabase project, so either set up your own email sender there or switch **Confirm email** off. Without an invitation link, a new login sees nothing in Control.
-3. Open the address on your phone too.
+4. Open the address on your phone too.
 
 ## Good to know
 
